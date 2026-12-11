@@ -33,6 +33,11 @@
   window.__registerEngine("runner", {
     onPlay: function (eng) { eng.restart(); },
 
+    onMenu: function (eng, a) {
+      // 主菜单 → 角色选择壁龛；返回由 menuAction 的 undo 分支统一处理
+      if (a === "char") eng.showMenu("char");
+    },
+
     onMenuShow: function (eng, panel, name) {
       var bestEl = panel.querySelector("[data-menu='best']");
       if (bestEl) bestEl.textContent = "历史最佳 " + (App.state.best[App.state.grade] || 0) + " m";
@@ -448,7 +453,7 @@
     ctx.fillStyle = "#6d5a3f"; ctx.fill();
 
     // 逐排石板
-    var step = DEPTH / 78;
+    var step = DEPTH / 78;   // 随可见深度自适应，近端约 2 屏高/秒的滚动感
     var start = Math.floor(s.D / step) * step;
     for (var d = start; d < s.D + DEPTH; d += step) {
       var za = zOf(d, s.D), zb = zOf(d + step, s.D);
@@ -813,7 +818,7 @@
       ctx.beginPath(); ctx.arc(x + 20 * scale, y - 16 * scale, 8 * scale, 0, Math.PI * 2); ctx.fill();
     } else {
       var of = OUTFITS[App.state.runnerSkin || 0] || OUTFITS[0];
-      var stride = Math.sin(s.D * 0.05) * 7 * scale;
+    var stride = Math.sin(s.D * 0.05) * 7 * scale;
       // 腿
       ctx.strokeStyle = "#2a3a52"; ctx.lineWidth = 7 * scale; ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(x, y - 26 * scale); ctx.lineTo(x - 8 * scale, y + stride); ctx.stroke();
@@ -844,7 +849,7 @@
   function drawDemon(ctx, W, H, prox) {
     var sc = Math.min(W, H) / 620;
     var cx = W / 2, base = H * 1.06;
-    var rise = H * (0.03 + 0.13 * prox);
+    var rise = H * (0.03 + 0.13 * prox);          // 越近升得越高，不遮挡前方跑道
     var op = Math.min(1, prox * 1.15);
 
     ctx.save();
@@ -900,7 +905,7 @@
   /* ---------------- HUD ---------------- */
   function drawHud(ctx, W, H, s) {
     var W0 = W, H0 = H;
-    var k = Math.max(0.92, Math.min(1.7, Math.min(W, H) / 760));
+    var k = Math.max(0.92, Math.min(1.7, Math.min(W, H) / 760));   // 大屏按比例放大 HUD
     if (k > 1.02) { ctx.save(); ctx.scale(k, k); W = W0 / k; H = H0 / k; }
     var top = 60;
 

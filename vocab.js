@@ -88,7 +88,8 @@ window.VOCAB = {
     { w: "time", ph: "/taɪm/", cn: "时间；次数", pos: "n." },
     { w: "home", ph: "/həʊm/", cn: "家；回家", pos: "n." },
     { w: "house", ph: "/haʊs/", cn: "房子；住宅", pos: "n." },
-    { w: "room", ph: "/ruːm/", cn: "房间", pos: "n." }
+    { w: "room", ph: "/ruːm/", cn: "房间", pos: "n." },
+    { w: "friend", ph: "/frend/", cn: "朋友", pos: "n." }
   ],
 
   g8: [
@@ -195,6 +196,7 @@ window.VOCAB = {
     { w: "environment", ph: "/ɪnˈvaɪrənmənt/", cn: "环境", pos: "n." },
     { w: "pollution", ph: "/pəˈluːʃn/", cn: "污染", pos: "n." },
     { w: "protect", ph: "/prəˈtekt/", cn: "保护；防护", pos: "v." },
+    { w: "protect", ph: "/prəˈtekt/", cn: "保护；防护", pos: "v." },
     { w: "possible", ph: "/ˈpɒsəbl/", cn: "可能的", pos: "adj." },
     { w: "impossible", ph: "/ɪmˈpɒsəbl/", cn: "不可能的", pos: "adj." },
     { w: "important", ph: "/ɪmˈpɔːtnt/", cn: "重要的", pos: "adj." },
@@ -210,6 +212,7 @@ window.VOCAB = {
     { w: "failure", ph: "/ˈfeɪljə(r)/", cn: "失败；故障", pos: "n." },
     { w: "communicate", ph: "/kəˈmjuːnɪkeɪt/", cn: "交流；沟通", pos: "v." },
     { w: "communication", ph: "/kəˌmjuːnɪˈkeɪʃn/", cn: "交流；通信", pos: "n." },
+    { w: "communicate", ph: "/kəˈmjuːnɪkeɪt/", cn: "交流；沟通", pos: "v." },
     { w: "progress", ph: "/ˈprəʊɡres/", cn: "进步；进展", pos: "n." },
     { w: "improve", ph: "/ɪmˈpruːv/", cn: "改进；提高", pos: "v." },
     { w: "compare", ph: "/kəmˈpeə(r)/", cn: "比较；对比", pos: "v." },
@@ -220,6 +223,7 @@ window.VOCAB = {
     { w: "tradition", ph: "/trəˈdɪʃn/", cn: "传统；惯例", pos: "n." },
     { w: "traditional", ph: "/trəˈdɪʃənl/", cn: "传统的", pos: "adj." },
     { w: "culture", ph: "/ˈkʌltʃə(r)/", cn: "文化", pos: "n." },
+    { w: "foreign", ph: "/ˈfɒrən/", cn: "外国的；对外的", pos: "adj." },
     { w: "foreign", ph: "/ˈfɒrən/", cn: "外国的；对外的", pos: "adj." },
     { w: "introduce", ph: "/ˌɪntrəˈdjuːs/", cn: "介绍；引进", pos: "v." },
     { w: "introduction", ph: "/ˌɪntrəˈdʌkʃn/", cn: "介绍；引言", pos: "n." },
@@ -233,6 +237,7 @@ window.VOCAB = {
     { w: "responsible", ph: "/rɪˈspɒnsəbl/", cn: "负责的；有责任的", pos: "adj." },
     { w: "courage", ph: "/ˈkʌrɪdʒ/", cn: "勇气；胆量", pos: "n." },
     { w: "wisdom", ph: "/ˈwɪzdəm/", cn: "智慧；才智", pos: "n." },
+    { w: "achieve", ph: "/əˈtʃiːv/", cn: "实现；取得", pos: "v." },
     { w: "persuade", ph: "/pəˈsweɪd/", cn: "说服；劝服", pos: "v." },
     { w: "encourage", ph: "/ɪnˈkʌrɪdʒ/", cn: "鼓励；激励", pos: "v." },
     { w: "praise", ph: "/preɪz/", cn: "表扬；赞扬", pos: "v./n." },
@@ -241,8 +246,10 @@ window.VOCAB = {
     { w: "realize", ph: "/ˈriːəlaɪz/", cn: "意识到；实现", pos: "v." },
     { w: "matter", ph: "/ˈmætə(r)/", cn: "要紧；事情", pos: "v./n." },
     { w: "purpose", ph: "/ˈpɜːpəs/", cn: "目的；意图", pos: "n." },
+    { w: "progress", ph: "/ˈprəʊɡres/", cn: "进步；进展", pos: "n." },
     { w: "situation", ph: "/ˌsɪtʃuˈeɪʃn/", cn: "情况；形势", pos: "n." },
-    { w: "condition", ph: "/kənˈdɪʃn/", cn: "条件；状况", pos: "n." }
+    { w: "condition", ph: "/kənˈdɪʃn/", cn: "条件；状况", pos: "n." },
+    { w: "advantage", ph: "/ədˈvɑːntɪdʒ/", cn: "优势；有利条件", pos: "n." }
   ]
 };
 

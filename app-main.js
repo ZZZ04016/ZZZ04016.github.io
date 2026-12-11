@@ -6,6 +6,24 @@
   var cards = document.querySelectorAll(".game-card[data-game]");
   var muteBtn = document.getElementById("mute-btn");
 
+  /* 静音状态统一刷新：首页图标与三款游戏内按钮同步 */
+  function applyMute() {
+    var muted = !!App.state.muted;
+    document.querySelectorAll('[data-action="mute"]').forEach(function (b) {
+      b.textContent = muted ? "静" : "♪";
+      b.classList.toggle("muted", muted);
+    });
+    var waves = document.getElementById("mute-waves");
+    if (waves) waves.style.opacity = muted ? "0.25" : "1";
+  }
+
+  function toggleMute() {
+    App.state.muted = !App.state.muted;
+    try { App.saveBest(); } catch (e) {}
+    applyMute();
+    if (!App.state.muted) App.sfx.click();
+  }
+
   function syncGradeUI() {
     gradeRow.querySelectorAll(".grade-pill").forEach(function (p) {
       p.classList.toggle("active", p.dataset.grade === App.state.grade);
@@ -35,16 +53,7 @@
 
     if (act === "back") { App.backToHub(); return; }
 
-    if (act === "mute") {
-      App.state.muted = !App.state.muted;
-      try { App.saveBest(); } catch (e) {}
-      document.querySelectorAll('[data-action="mute"]').forEach(function (b) {
-        b.textContent = App.state.muted ? "静" : "♪";
-        b.classList.toggle("muted", !!App.state.muted);
-      });
-      if (!App.state.muted) App.sfx.click();
-      return;
-    }
+    if (act === "mute") { toggleMute(); return; }
 
     if (act === "help") {
       if (window.Games && Games.current && Games.current.tutorial) Games.current.tutorial(false);
@@ -70,23 +79,10 @@
     }
   });
 
-  // 初始化时同步所有静音按钮文案
-  document.querySelectorAll('[data-action="mute"]').forEach(function (b) {
-    b.textContent = App.state.muted ? "静" : "♪";
-    b.classList.toggle("muted", !!App.state.muted);
-  });
+  // 初始化时同步所有静音按钮文案与图标
+  applyMute();
 
-  function syncMuteIcon() {
-    var waves = document.getElementById("mute-waves");
-    if (waves) waves.style.opacity = App.state.muted ? "0.25" : "1";
-  }
-  muteBtn.addEventListener("click", function () {
-    App.state.muted = !App.state.muted;
-    App.saveBest();
-    syncMuteIcon();
-    if (!App.state.muted) App.sfx.click();
-  });
+  muteBtn.addEventListener("click", toggleMute);
 
   syncGradeUI();
-  syncMuteIcon();
 })();

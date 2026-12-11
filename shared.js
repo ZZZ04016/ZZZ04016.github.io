@@ -14,15 +14,20 @@
     audioCtx: null
   };
 
-  /* ---------- 本地最佳成绩 ---------- */
+  /* ---------- 本地存档：最佳成绩 / 静音 / 上次年级 / 角色 / 通关进度 ---------- */
   App.loadBest = function () {
     try {
       var raw = localStorage.getItem(STORE_KEY);
-      if (raw) {
-        var s = JSON.parse(raw);
-        if (s && s.best) App.state.best = s.best;
-        if (typeof s.muted === "boolean") App.state.muted = s.muted;
-      }
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (!s) return;
+      if (s.best) App.state.best = s.best;
+      if (typeof s.muted === "boolean") App.state.muted = s.muted;
+      if (s.grade === "g7" || s.grade === "g8" || s.grade === "g9") App.state.grade = s.grade;
+      if (s.badMode === "ai" || s.badMode === "2p") App.state.badMode = s.badMode;
+      ["runnerSkin", "iceColor", "badChar", "iceCleared", "iceLevel"].forEach(function (k) {
+        if (typeof s[k] === "number" && isFinite(s[k])) App.state[k] = s[k];
+      });
     } catch (e) { /* 忽略本地读取异常 */ }
   };
   App.saveBest = function () {

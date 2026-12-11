@@ -70,7 +70,7 @@
               <path d="M7 10a5 5 0 0 1 10 0l-1 7H8z"/><path d="M9 10h6"/>
             </svg>
           </div>
-          <div class="card-title">冰淇凌大作战</div>
+          <div class="card-title">冰淇淋大作战</div>
           <div class="card-desc">方格闯关，吐冰砖封路、破冰开路，吃光全部水果。</div>
         </div>
 
@@ -110,6 +110,7 @@
           <div id="prompt-layer"></div>
           <div class="overlay" data-overlay="runner" hidden></div>
 
+          <!-- 神庙主菜单：石门入口 + 金色浮雕标题 + 三枚石质按钮 -->
           <div class="game-menu runner-menu" hidden>
             <div class="rm-gate">
               <div class="rm-col rm-col-l"></div>
@@ -130,6 +131,7 @@
             </div>
           </div>
 
+          <!-- 神庙角色选择：石壁龛位 -->
           <div class="game-menu runner-menu" data-panel="char" hidden>
             <div class="rm-inner">
               <div class="rm-plate small"><div class="rm-title">角色选择</div></div>
@@ -140,6 +142,9 @@
               </div>
             </div>
           </div>
+
+          <!-- 神庙暂停 / 结算 由 overlay 承载 -->
+
 
           <div class="pad pad-left">
             <button class="tbtn" data-ctl="left" type="button">◀</button>
@@ -172,12 +177,15 @@
           <div id="prompt-layer"></div>
           <div class="overlay" data-overlay="badminton" hidden></div>
 
+          <!-- 羽毛球启动页：灰色颗粒墙 + 白色像素 PLAY -->
           <div class="game-menu bad-menu" hidden>
             <div class="bm-grain"></div>
+            <button class="pbtn ghost bm-splash-back" data-menu="back" type="button">返回主页</button>
             <button class="pbtn-play" data-menu="play" type="button">PLAY</button>
             <div class="bm-foot">STICK BADMINTON 2</div>
           </div>
 
+          <!-- 羽毛球模式 / 角色选择 -->
           <div class="game-menu bad-menu" data-panel="pick" hidden>
             <div class="bm-grain"></div>
             <div class="bm-head">SELECT PLAYER</div>
@@ -192,6 +200,7 @@
             </div>
             <div class="bm-note" data-modenote>单人模式 · 对战电脑</div>
           </div>
+
 
           <div class="pad pad-left">
             <button class="tbtn" data-ctl="p1left" type="button">◀</button>
@@ -213,7 +222,7 @@
       </div>
     </section>
 
-    <!-- ================= 冰淇凌大作战 ================= -->
+    <!-- ================= 冰淇淋大作战 ================= -->
     <section id="game-ice" class="screen game-screen">
       <div class="game-shell skin-ice" data-engine="ice">
         <div class="stage-wrap">
@@ -233,15 +242,18 @@
           <div id="prompt-layer"></div>
           <div class="overlay" data-overlay="ice" hidden></div>
 
+          <!-- 冰淇淋启动页：浅蓝雪花 + CLICK TO LICK -->
           <div class="game-menu ice-menu" hidden>
             <div class="im-snow"></div>
+            <button class="ibtn im-splash-back" data-menu="back" type="button">返回主页</button>
             <button class="ibtn-lick" data-menu="lick" type="button">CLICK TO LICK</button>
             <div class="im-foot">BAD ICE CREAM</div>
           </div>
 
+          <!-- 冰淇淋主菜单 -->
           <div class="game-menu ice-menu" data-panel="main" hidden>
             <div class="im-snow"></div>
-            <div class="im-title">冰 洪 淋 大 作 战</div>
+            <div class="im-title">冰 淇 淋 大 作 战</div>
             <div class="im-btns">
               <button class="ibtn" data-menu="start" type="button">单人游戏</button>
               <button class="ibtn" data-menu="level" type="button">关卡选择</button>
@@ -250,14 +262,16 @@
             <div class="im-colors" data-icerow></div>
           </div>
 
+          <!-- 冰淇淋关卡选择 -->
           <div class="game-menu ice-menu" data-panel="level" hidden>
             <div class="im-snow"></div>
             <div class="im-title small">SELECT LEVEL</div>
             <div class="im-levels" data-levels></div>
             <div class="im-btns row">
-              <button class="ibtn" data-menu="undo" type="button">返回</button>
+              <button class="ibtn" data-menu="tomain" type="button">返回</button>
             </div>
           </div>
+
 
           <div class="pad pad-left">
             <button class="tbtn" data-ctl="p1left" type="button">◀</button>

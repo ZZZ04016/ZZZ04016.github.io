@@ -1,5 +1,5 @@
 /* ============================================================
- * 冰淇凌大作战（坏蛋冰淇淋）· 俯视角方格闯关
+ * 冰淇淋大作战（坏蛋冰淇淋）· 俯视角方格闯关
  * 参考 Nitrome 原版：冰雪方格地图 / 冰砖 / 草屋 / 彩色冰淇淋 / 巡逻小怪
  * 1P：WASD 移动 · Q 吐/破冰砖 ；2P：方向键移动 · 空格 吐/破冰砖
  * 目标：吃光地图全部水果；敌人碰到扣生命；吐冰砖封路、破冰砖开路
@@ -43,7 +43,8 @@
 
     onMenuShow: function (eng, panel, name) {
       if (name === "level") buildLevelGrid(panel);
-      if (!name) {
+      // 6 色选择块位于主菜单面板，必须在 main 面板显示时初始化
+      if (name === "main") {
         var row = panel.querySelector("[data-icerow]");
         if (row && !row.children.length) {
           COLORS.forEach(function (c, i) {
@@ -65,6 +66,7 @@
     onMenu: function (eng, a, btn) {
       if (a === "lick") { eng.showMenu("main"); return; }
       if (a === "level") { eng.showMenu("level"); return; }
+      if (a === "tomain") { eng.showMenu("main"); return; }
       if (a === "picklevel") {
         App.state.iceLevel = Number(btn.dataset.lv) || 1;
         App.saveBest();
@@ -764,7 +766,9 @@
 
   function buildLevelGrid(panel) {
     var box = panel.querySelector("[data-levels]");
-    if (!box || box.children.length) return;
+    if (!box) return;
+    // 每次打开按最新通关进度重建，避免通关后仍显示旧的锁 / 未完成状态
+    box.innerHTML = "";
     var cleared = App.state.iceCleared || 0;
     for (var i = 1; i <= 10; i++) {
       var b = document.createElement("button");

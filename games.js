@@ -281,7 +281,10 @@
         eng.edge[k] = true;
         // 离散动作在按下的同一事件循环内立即响应，不等下一帧（低端白板卡顿也不吞键）
         // 返回 true 表示已消费，清掉 edge，避免下一帧再执行一次（例如吐冰→立即破冰）
-        if (eng.onAction && eng.onAction(eng, k)) eng.edge[k] = false;
+        if (eng.onAction && eng.onAction(eng, k)) {
+          eng.edge[k] = false;
+          if (eng.onDraw && !eng.state.paused) eng.onDraw(eng);  // 操作后立即出画，不必等下一帧
+        }
       }
     }
     var kd = function (e) { bindKey(e, true); };
@@ -301,7 +304,10 @@
         eng.latch[name] = 0;                      // 按住期间不参与延迟释放
         eng.keys[name] = true;
         eng.edge[name] = true;
-        if (eng.onAction && eng.onAction(eng, name)) eng.edge[name] = false;
+        if (eng.onAction && eng.onAction(eng, name)) {
+          eng.edge[name] = false;
+          if (eng.onDraw && !eng.state.paused) eng.onDraw(eng);
+        }
       } else {
         eng.latch[name] = 2;                      // 抬起延后 2 帧生效，短促点按不会被吞
       }

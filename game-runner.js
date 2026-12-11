@@ -30,8 +30,58 @@
     { name: "赤陶", shirt: "#eccfb4", pack: "#7d3f2a", hair: "#3a1f16" }
   ];
 
+  /* 按下即响应的离散动作：逻辑帧未运行也能立刻改变状态；
+   * 冷却中 / 空中则写入缓冲，由 onStep 补执行。 */
+  function runnerAction(eng, key) {
+    var s = eng.state;
+    if (!s || !s.running || s.paused || s.over) return;
+    var dir = null;
+    if (key === "arrowleft" || key === "a" || key === "left" || key === "p1left") dir = -1;
+    else if (key === "arrowright" || key === "d" || key === "right" || key === "p1right") dir = 1;
+    var jump = key === " " || key === "arrowup" || key === "w" || key === "jump" || key === "p1up";
+    var slide = key === "arrowdown" || key === "s" || key === "control" || key === "down" || key === "p1down";
+
+    if (dir !== null) {
+      if (s.laneCd <= 0 && (s.lane + dir >= 0 && s.lane + dir <= 2)) {
+        s.lane += dir;
+        s.laneCd = 0.16;
+        s.laneQ = 0; s.laneQT = 0;
+        App.sfx.click();
+        if (eng.fx) {
+          var Lj = layout(eng.W, eng.H);
+          eng.fx.burst(Lj.x(s.lane, 0.96), eng.H * 0.93, {
+            color: "rgba(255,232,178,0.9)", count: 6, speed: 90, gravity: 120, size: 2.4, life: 0.32, spread: 1.6, angle: -Math.PI / 2
+          });
+        }
+        return true;
+      }
+      s.laneQ = dir; s.laneQT = 0.24;
+      return false;   // 冷却中：保留 edge，交给 onStep 在冷却结束时补执行
+    }
+    if (jump) {
+      if (s.onGround || s.coyote > 0) {
+        s.vy = 640; s.onGround = false;
+        s.jumpY = Math.max(s.jumpY, 0.01);
+        s.jumpBuf = 0; s.coyote = 0;
+        App.sfx.click();
+        return true;
+      }
+      s.jumpBuf = 0.22;
+      return false;
+    }
+    if (slide) {
+      // 空中按铲 = 急速落地接滑铲：直接结算，避免“按了还在天上”的迟滞
+      if (!s.onGround) { s.jumpY = 0; s.vy = 0; s.onGround = true; s.coyote = 0; }
+      s.slideT = 0.55; s.slideBuf = 0;
+      return true;
+    }
+    return false;
+  }
+
   window.__registerEngine("runner", {
     onPlay: function (eng) { eng.restart(); },
+
+    onAction: runnerAction,
 
     onMenu: function (eng, a) {
       // 主菜单 → 角色选择壁龛；返回由 menuAction 的 undo 分支统一处理
@@ -68,10 +118,15 @@
       s.obstacles = []; s.coinsArr = []; s.powers = []; s.chips = [];
       s.obsGap = 0; s.coinGap = 6; s.powGap = tune.pow;
       s.askPending = false; s.laneCd = 0; s.monster = 0;
+      s.slideBuf = 0;
       s.quizT = 0; s.quizGap = tune.quiz;
       s.combo = 0; s.slowT = 0; s.zoneIdx = -1; s.zoneName = ZONES[0]; s.zoneMsgT = 0;
       s.curveStage = 0;
       s.t = 0; s.paused = false; s.hitFlash = 0;
+      // 输入缓冲 / 土狼时间：短促点按不再被吞，落地瞬间按跳也能跳起
+      s.jumpBuf = 0; s.coyote = 0; s.laneQ = 0; s.laneQT = 0;
+      s.goalText = "0/200 m"; s.goalPct = 0;
+      if (eng.fx) eng.fx.clear();
       bindSwipe(eng);
     },
 
@@ -88,10 +143,14 @@
       if (s.boostT > 0) s.boostT -= dt;
       if (s.magnet > 0) s.magnet -= dt;
       if (s.invuln > 0) s.invuln -= dt;
-      if (s.laneCd > 0) s.laneCd -= dt;
-      if (s.slideT > 0) s.slideT -= dt;
+      // 输入冷却 / 缓冲按真实间隔衰减：卡顿恢复后按键立即生效，不会被“慢放”吞掉
+      var bufDt = Math.min(eng.realDt || dt, 0.5);
+      s.laneCd = Math.max(0, s.laneCd - bufDt);   // 夹紧到 0，防止一帧过冲导致冷却失效
+      if (s.slideT > 0) s.slideT = Math.max(0, s.slideT - dt);
       if (s.slowT > 0) s.slowT -= dt;
       if (s.zoneMsgT > 0) s.zoneMsgT -= dt;
+      if (s.jumpBuf > 0) s.jumpBuf = Math.max(0, s.jumpBuf - bufDt);
+      if (s.laneQT > 0) { s.laneQT = Math.max(0, s.laneQT - bufDt); if (s.laneQT <= 0) s.laneQ = 0; }
 
       // 地形分段：每 200 米换段，转弯 / 木桥 / 滑索整体降速 15%
       var zi = Math.floor(s.D / 200);
@@ -116,6 +175,9 @@
 
       s.D += speed * dt;
       s.score = s.D;
+      // 中上目标条：本段（200 米）推进进度
+      s.goalPct = (s.D % 200) / 200;
+      s.goalText = Math.floor(s.D % 200) + " / 200 m";
 
       // 追击：怪物平时在视野外，只有失误才扑近，缓冲期内没再失误就自动拉开
       if (s.monster > 0) {
@@ -124,23 +186,66 @@
       }
       s.lives = Math.max(0, tune.fails - s.combo);
 
-      var K = eng.keys;
-      var inLeft  = K.arrowleft || K.a || K.left  || K.p1left;
-      var inRight = K.arrowright || K.d || K.right || K.p1right;
-      var inJump  = K.arrowup || K.w || K[" "] || K.jump || K.p1up;
-      var inDown  = K.arrowdown || K.s || K.control || K.down || K.p1down;
+      // 变道只响应“按下”，长按不会连续自动变道（避免卡顿后一次滑出两条车道）
+      var E = eng.edge;
+      var leftEdge  = !!(E.arrowleft  || E.a || E.left  || E.p1left);
+      var rightEdge = !!(E.arrowright || E.d || E.right || E.p1right);
+      var jumpEdge  = !!(E[" "] || E.arrowup || E.w || E.jump || E.p1up);
+      if (leftEdge)  { s.laneQ = -1; s.laneQT = 0.24; }
+      if (rightEdge) { s.laneQ = 1;  s.laneQT = 0.24; }
+      if (jumpEdge) s.jumpBuf = 0.22;
+      // 滑铲也走边沿 + 缓冲：冷却 / 空中按下会在落地后补一次，而不是被吞
+      var slideEdge = !!(E.arrowdown || E.s || E.control || E.down || E.p1down);
+      if (slideEdge) s.slideBuf = 0.22;
 
       if (s.laneCd <= 0) {
-        if (inLeft && s.lane > 0) { s.lane--; s.laneCd = 0.16; App.sfx.click(); }
-        if (inRight && s.lane < 2) { s.lane++; s.laneCd = 0.16; App.sfx.click(); }
+        var moveDir = s.laneQ !== 0 ? s.laneQ : 0;
+        var canMove = (moveDir < 0 && s.lane > 0) || (moveDir > 0 && s.lane < 2);
+        if (canMove) {
+          s.lane += moveDir;
+          s.laneCd = 0.16;
+          s.laneQ = 0;
+          App.sfx.click();
+          if (eng.fx) {
+            var Lj = layout(eng.W, eng.H);
+            eng.fx.burst(Lj.x(s.lane, 0.96), eng.H * 0.93, {
+              color: "rgba(255,232,178,0.9)", count: 6, speed: 90, gravity: 120, size: 2.4, life: 0.32, spread: 1.6, angle: -Math.PI / 2
+            });
+          }
+        } else if (s.laneQ !== 0) {
+          // 缓冲方向被墙挡住，立即丢弃，避免残留干扰后续输入
+          s.laneQ = 0;
+        }
       }
-      if (inJump && s.onGround) { s.vy = 640; s.onGround = false; App.sfx.click(); }
+
+      // 土狼时间：刚落地 / 刚离地的一小段时间内仍允许起跳
+      if (s.onGround) s.coyote = 0.09;
+      else if (s.coyote > 0) s.coyote -= dt;
+      if (s.jumpBuf > 0 && (s.onGround || s.coyote > 0)) {
+        s.vy = 640;
+        s.onGround = false;
+        s.jumpY = Math.max(s.jumpY, 0.01);
+        s.jumpBuf = 0;
+        s.coyote = 0;
+        App.sfx.click();
+      }
       if (!s.onGround) {
         s.vy -= 1800 * dt;
         s.jumpY += s.vy * dt;
-        if (s.jumpY <= 0) { s.jumpY = 0; s.vy = 0; s.onGround = true; }
+        if (s.jumpY <= 0) {
+          s.jumpY = 0; s.vy = 0; s.onGround = true;
+          if (eng.fx) {
+            eng.fx.burst(layout(eng.W, eng.H).x(s.lane, 0.99), eng.H * 0.94, {
+              color: "rgba(214,196,150,0.85)", count: 4, speed: 70, gravity: 160, size: 2, life: 0.26, spread: 1.2, angle: -Math.PI / 2
+            });
+          }
+        }
       }
-      if (inDown && s.onGround) s.slideT = 0.55;
+      if (s.slideBuf > 0) {
+        s.slideBuf = Math.max(0, s.slideBuf - bufDt);
+        if (!s.onGround) { s.jumpY = 0; s.vy = 0; s.onGround = true; }
+        if (s.onGround) { s.slideT = 0.55; s.slideBuf = 0; }
+      }
 
       // 障碍：按秒控制间隔，越远越密但永远留反应余量；远端生成，至少 2 秒可视预警
       s.obsGap -= dt;
@@ -174,8 +279,21 @@
         s.askPending = true;
         eng.ask({ layer: eng.layer, item: App.nextItem() }, function (right) {
           s.askPending = false;
-          if (right) { s.boostT = 3.0; if (s.lives < tune.life) s.lives++; }
-          else { s.monster = Math.min(1, s.monster + tune.penalty); s.hitFlash = 0.18; }
+          if (right) {
+            s.boostT = 3.0;
+            if (s.lives < tune.life) s.lives++;
+            if (eng.fx) {
+              eng.fx.text(eng.W / 2, eng.H * 0.34, "答对 · 加速 3 秒", { color: "#a8f5c8", font: "800 22px -apple-system, 'Segoe UI', sans-serif", life: 1.1 });
+              eng.fx.ring(eng.W / 2, eng.H * 0.55, { color: "rgba(120,240,180,0.85)", r0: 20, r1: Math.min(eng.W, eng.H) * 0.42, width: 4 });
+            }
+          } else {
+            s.monster = Math.min(1, s.monster + tune.penalty);
+            s.hitFlash = 0.18;
+            if (eng.fx) {
+              eng.fx.shake(6);
+              eng.fx.text(eng.W / 2, eng.H * 0.34, "答错 · 恶魔逼近", { color: "#ffb3ab", font: "800 22px -apple-system, 'Segoe UI', sans-serif", life: 1.1 });
+            }
+          }
         });
       }
       // 单词芯片：吃到额外加金币
@@ -196,13 +314,29 @@
           else if (o.type === "high") clear = s.slideT > 0;
           if (!clear && s.invuln <= 0) {
             s.obstacles.splice(i, 1);
-            if (s.shield) { s.shield = false; s.invuln = 1.2; s.hitFlash = 0.2; App.sfx.hit(); }
-            else {
+            var px = layout(eng.W, eng.H).x(s.lane, 0.9);
+            var py = eng.H * 0.84;
+            if (s.shield) {
+              s.shield = false; s.invuln = 1.2; s.hitFlash = 0.2;
+              App.sfx.hit();
+              if (eng.fx) {
+                eng.fx.ring(px, py, { color: "rgba(57,213,255,0.9)", r0: 12, r1: 74, width: 4 });
+                eng.fx.burst(px, py, { color: "#8fe6ff", count: 12, speed: 190, size: 3, life: 0.45 });
+                eng.fx.text(px, py - 46, "护盾抵挡", { color: "#9fe8ff", font: "800 18px -apple-system, 'Segoe UI', sans-serif" });
+              }
+            } else {
               s.combo++;
               s.slowT = 1.2;                 // 失误降速：回落到中低速
               s.invuln = 1.3;
               s.hitFlash = 0.3;
               App.sfx.hit();
+              if (eng.fx) {
+                // 失误软反馈：屏震 + 顿帧 + 碎屑，不做刺眼白闪
+                eng.fx.shake(10);
+                eng.fx.hitstop(0.06);
+                eng.fx.burst(px, py, { color: "#ffb56a", count: 16, speed: 250, gravity: 520, size: 3.2, life: 0.55, angle: -Math.PI / 2, spread: 2.4 });
+                eng.fx.text(px, py - 52, "失误 -1", { color: "#ffd2c2", font: "800 20px -apple-system, 'Segoe UI', sans-serif" });
+              }
               if (s.combo >= tune.fails) { endGame(eng); return; }
               s.monster = 1;                 // 怪物扑近，但这一次不致命
             }
@@ -218,6 +352,15 @@
         var laneDist = Math.abs(cn.lane - s.lane);
         if (cn.d - s.D < 45 && cn.d - s.D > -12 && (laneDist === 0 || (s.magnet > 0 && laneDist <= 1))) {
           s.coins++; s.coinsArr.splice(c, 1); App.sfx.coin();
+          if (eng.fx) {
+            var Lj2 = layout(eng.W, eng.H);
+            eng.fx.burst(Lj2.x(cn.lane, cz), Lj2.y(cz), {
+              color: "rgba(255,214,110,0.95)", count: 5, speed: 110, gravity: 180, size: 2.4, life: 0.32
+            });
+            if (s.coins % 10 === 0) {
+              eng.fx.text(Lj2.x(s.lane, 0.92), eng.H * 0.78, "+10 金币", { color: "#ffe3ab", font: "800 17px -apple-system, 'Segoe UI', sans-serif", life: 0.7 });
+            }
+          }
         }
       }
 
@@ -230,6 +373,14 @@
           else if (pw.kind === "shield") s.shield = true;
           else s.boostT = 3.5;
           s.powers.splice(p, 1); App.sfx.correct();
+          if (eng.fx) {
+            var Lp = layout(eng.W, eng.H);
+            var pz = z(pw.d);
+            var pcolor = pw.kind === "magnet" ? "#ff8ec2" : pw.kind === "shield" ? "#8fe6ff" : "#94f0bd";
+            var pname = pw.kind === "magnet" ? "磁铁 7 秒" : pw.kind === "shield" ? "护盾生效" : "加速 3.5 秒";
+            eng.fx.ring(Lp.x(pw.lane, pz), Lp.y(pz), { color: pcolor, r0: 10, r1: 58, width: 3 });
+            eng.fx.text(Lp.x(s.lane, 0.9), eng.H * 0.8, pname, { color: pcolor, font: "800 17px -apple-system, 'Segoe UI', sans-serif" });
+          }
         }
       }
 
@@ -241,6 +392,11 @@
           s.chips.splice(h, 1);
           s.coins += 5;
           App.sfx.coin();
+          if (eng.fx) {
+            var Lc = layout(eng.W, eng.H);
+            eng.fx.burst(Lc.x(ch.lane, 0.9), Lc.y(0.9), { color: "rgba(120,225,255,0.95)", count: 10, speed: 170, size: 2.6, life: 0.4 });
+            eng.fx.text(Lc.x(ch.lane, 0.9), eng.H * 0.76, "单词 +5 金币", { color: "#bff0ff", font: "800 17px -apple-system, 'Segoe UI', sans-serif" });
+          }
         }
       }
 
@@ -252,16 +408,27 @@
       var s = eng.state, W = eng.W, H = eng.H;
       var L = layout(W, H);
 
+      var fx = eng.fx;
       var SK = window.__skip || [];
       ctx.clearRect(0, 0, W, H);
-      if (SK.indexOf("sky") < 0) drawSky(ctx, W, H, L);
+
+      // 静态远景烘焙一次，逐帧只贴一张位图（省掉山脊/树线/雾的三层渐变与循环）
+      if (SK.indexOf("sky") < 0) {
+        if (!eng.bg) eng.bakeBg(function (bx) { drawSky(bx, W, H, L); });
+        if (!eng.drawBg(ctx)) drawSky(ctx, W, H, L);
+      }
       if (SK.indexOf("walls") < 0) drawWalls(ctx, L, s);
+
+      // 屏震只作用于跑道与角色，HUD 保持稳定
+      ctx.save();
+      if (fx && (fx.dx || fx.dy)) ctx.translate(fx.dx, fx.dy);
       if (SK.indexOf("bridge") < 0) drawBridge(ctx, W, H, L, s);
 
       var z = function (d) { return zOf(d, s.D); };
 
-      // 由远到近统一排序，避免互相压盖
-      var items = [];
+      // 由远到近统一排序，避免互相压盖；数组复用，避免每帧分配
+      var items = s._items || (s._items = []);
+      items.length = 0;
       s.powers.forEach(function (pw) { items.push({ d: pw.d, kind: "pow", o: pw }); });
       s.coinsArr.forEach(function (cn) { items.push({ d: cn.d, kind: "coin", o: cn }); });
       s.chips.forEach(function (ch) { items.push({ d: ch.d, kind: "chip", o: ch }); });
@@ -280,7 +447,7 @@
 
       if (s.monster > 0.04 && SK.indexOf("demon") < 0) drawDemon(ctx, W, H, s.monster);
       if (SK.indexOf("runner") < 0) drawRunner(ctx, W, H, L, s);
-      // 下半屏障碍预警：本道前方 150 米内有障碍时，屏幕底部收窄红晕，给站立操作留反应时间
+      // 下半屏障碍预警：本道前方 150 米内有障碍时，屏幕底部收窄红晕 + 车道箭头，给站立操作留反应时间
       if (SK.indexOf("warn") < 0) {
         var danger = 0;
         for (var q = 0; q < s.obstacles.length; q++) {
@@ -294,18 +461,37 @@
           gd.addColorStop(1, "rgba(255,60,40," + gAlpha.toFixed(3) + ")");
           ctx.fillStyle = gd;
           ctx.fillRect(0, H * 0.72, W, H * 0.28);
-          ctx.strokeStyle = "rgba(255,120,90," + (0.25 + danger * 0.4).toFixed(3) + ")";
-          ctx.lineWidth = 3;
+
           var lz = 0.93;
           var lx0 = L.x(s.lane, lz), lw = L.laneW * (0.12 + 1.5 * lz * lz);
+          var ly = L.y(lz) + lw * 0.34;
+          ctx.strokeStyle = "rgba(255,120,90," + (0.25 + danger * 0.4).toFixed(3) + ")";
+          ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.moveTo(lx0 - lw / 2, L.y(lz) + lw * 0.34);
-          ctx.lineTo(lx0 + lw / 2, L.y(lz) + lw * 0.34);
+          ctx.moveTo(lx0 - lw / 2, ly);
+          ctx.lineTo(lx0 + lw / 2, ly);
           ctx.stroke();
+
+          // 危险临近时补三个跳动脉冲箭头，明确“往哪跳/铲”
+          if (danger > 0.35) {
+            var pulse = 0.55 + 0.45 * Math.sin(s.t * 14);
+            ctx.strokeStyle = "rgba(255,190,120," + (0.55 * pulse).toFixed(3) + ")";
+            ctx.lineWidth = 2.5;
+            for (var wq = 0; wq < 3; wq++) {
+              var wy = ly - 10 - wq * 9 - (1 - pulse) * 6;
+              ctx.beginPath();
+              ctx.moveTo(lx0 - lw * 0.18, wy + 6);
+              ctx.lineTo(lx0, wy);
+              ctx.lineTo(lx0 + lw * 0.18, wy + 6);
+              ctx.stroke();
+            }
+          }
         }
       }
+      ctx.restore();
 
       if (SK.indexOf("hud") < 0) drawHud(ctx, W, H, s);
+      if (fx) fx.draw(ctx);
 
       // 分段提示：进入木桥 / 急转 / 滑索时短暂提示，顺便说明自动降速
       if (s.zoneMsgT > 0 && SK.indexOf("hud") < 0) {
@@ -641,12 +827,21 @@
 
     if (sc > 0.28) {
       var flick = 0.72 + 0.28 * Math.sin(t * 9 + x * 0.1);
-      var g = ctx.createRadialGradient(x, y - h - 6 * sc, 1, x, y - h - 6 * sc, 26 * sc);
-      g.addColorStop(0, "rgba(255,206,120," + 0.75 * flick + ")");
-      g.addColorStop(0.4, "rgba(255,150,40," + 0.35 * flick + ")");
-      g.addColorStop(1, "rgba(255,110,20,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(x, y - h - 6 * sc, 26 * sc, 0, Math.PI * 2); ctx.fill();
+      // 光晕用缓存位图：沿途 20 根柱子若每帧重建径向渐变，核显/白板会严重掉帧
+      var gr = 26 * sc;
+      var glow = glowSprite("torch");
+      if (glow) {
+        ctx.globalAlpha = 0.85 * flick;
+        ctx.drawImage(glow, x - gr, y - h - 6 * sc - gr, gr * 2, gr * 2);
+        ctx.globalAlpha = 1;
+      } else {
+        var g = ctx.createRadialGradient(x, y - h - 6 * sc, 1, x, y - h - 6 * sc, gr);
+        g.addColorStop(0, "rgba(255,206,120,0.75)");
+        g.addColorStop(0.4, "rgba(255,150,40,0.35)");
+        g.addColorStop(1, "rgba(255,110,20,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y - h - 6 * sc, gr, 0, Math.PI * 2); ctx.fill();
+      }
       // 火焰
       ctx.fillStyle = "rgba(255,238,170," + (0.85 * flick) + ")";
       ctx.beginPath();
@@ -654,6 +849,25 @@
       ctx.fill();
     }
     ctx.restore();
+  }
+
+  /* 通用光晕精灵：径向渐变只绘制一次，之后所有火把/道具直接贴图 */
+  var GLOW_CACHE = {};
+  function glowSprite(kind) {
+    if (GLOW_CACHE[kind]) return GLOW_CACHE[kind];
+    try {
+      var cv = document.createElement("canvas");
+      cv.width = cv.height = 64;
+      var bx = cv.getContext("2d");
+      var col = kind === "blue" ? ["120,225,255", "40,150,255"] : ["255,206,120", "255,120,30"];
+      var g = bx.createRadialGradient(32, 32, 1, 32, 32, 32);
+      g.addColorStop(0, "rgba(" + col[0] + ",0.8)");
+      g.addColorStop(0.4, "rgba(" + col[1] + ",0.32)");
+      g.addColorStop(1, "rgba(" + col[1] + ",0)");
+      bx.fillStyle = g; bx.fillRect(0, 0, 64, 64);
+      GLOW_CACHE[kind] = cv;
+      return cv;
+    } catch (e) { return null; }
   }
 
   /* ---------------- 物件 ---------------- */
@@ -686,7 +900,8 @@
     ctx.strokeStyle = color; ctx.lineWidth = 2.5 * sc; ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.fillStyle = color;
-    ctx.font = "700 " + Math.max(9, 13 * sc) + "px sans-serif";
+    // 字号必须取整：透视 sc 每帧连续变化，分数字号会让浏览器反复重建字形缓存
+    ctx.font = "700 " + Math.max(9, Math.round(13 * sc)) + "px sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(kind === "magnet" ? "磁" : kind === "shield" ? "盾" : "速", x, y + 1);
     ctx.restore();
@@ -701,7 +916,7 @@
     ctx.strokeStyle = "#39d5ff"; ctx.lineWidth = 1.8 * sc; ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.fillStyle = "#dff4ff";
-    ctx.font = "700 " + Math.max(8, 11 * sc) + "px -apple-system, 'Segoe UI', sans-serif";
+    ctx.font = "700 " + Math.max(8, Math.round(11 * sc)) + "px -apple-system, 'Segoe UI', sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(word, x, y);
     ctx.restore();
@@ -982,12 +1197,15 @@
       if (Math.abs(dx) > Math.abs(dy)) {
         var key = dx > 0 ? "p1right" : "p1left";
         eng.keys[key] = true;
+        runnerAction(eng, key);
         setTimeout(function () { eng.keys[key] = false; }, 100);
       } else if (dy < 0) {
         eng.keys.p1up = true;
+        runnerAction(eng, "p1up");
         setTimeout(function () { eng.keys.p1up = false; }, 120);
       } else {
         eng.keys.p1down = true;
+        runnerAction(eng, "p1down");
         setTimeout(function () { eng.keys.p1down = false; }, 120);
       }
     };

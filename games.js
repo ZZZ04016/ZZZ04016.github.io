@@ -19,14 +19,41 @@
     var eng = {
       id: id, shell: shell, canvas: canvas, layer: layer, overlay: overlay, binds: binds,
       p2pad: shell.querySelector('[data-pad="p2"]'),
-      state: { score: 0, lives: 3, running: false, over: false, paused: false },
+      state: { score: 0, lives: 3, running: false, over: false, paused: false, goalText: "—", goalPct: 0 },
+      fx: App.createFx ? App.createFx() : null,
+      bg: null,                 // 静态背景离屏缓存（resize 时重建）
       W: 0, H: 0, dpr: 1,
       raf: 0, last: 0,
       keys: {},
       edge: {},
       input: { left: false, right: false, jump: false, hit: false, down: false },
       onAttach: hooks.onAttach, onStep: hooks.onStep, onDraw: hooks.onDraw, onReset: hooks.onReset, onDetach: hooks.onDetach,
+      onAction: hooks.onAction,
       listeners: []
+    };
+
+    /* 静态背景：按当前尺寸离屏烘焙一次，逐帧只贴一张位图 */
+    eng.bakeBg = function (draw) {
+      var dpr = eng.dpr, W = eng.W, H = eng.H;
+      if (!W || !H) return null;
+      try {
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(W * dpr));
+        cv.height = Math.max(1, Math.round(H * dpr));
+        var bx = cv.getContext("2d");
+        bx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw(bx, W, H);
+        eng.bg = cv;
+        return cv;
+      } catch (e) { eng.bg = null; return null; }
+    };
+    eng.drawBg = function (ctx) {
+      if (!eng.bg) return false;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(eng.bg, 0, 0);
+      ctx.restore();
+      return true;
     };
 
     eng.resize = function () {
@@ -35,14 +62,25 @@
       canvas.width = Math.max(1, Math.round(rect.width * eng.dpr));
       canvas.height = Math.max(1, Math.round(rect.height * eng.dpr));
       eng.W = rect.width; eng.H = rect.height;
+      eng.bg = null;                       // 尺寸变化后旧缓存作废
       var ctx = canvas.getContext("2d");
       ctx.setTransform(eng.dpr, 0, 0, eng.dpr, 0, 0);
     };
 
+    /* HUD 只写变化的值，避免每帧触发 DOM 重排 */
+    var hudCache = { score: null, lives: null, grade: null, goal: null, pct: null };
     eng.updateHud = function () {
-      if (binds.score) binds.score.textContent = Math.floor(eng.state.score);
-      if (binds.lives) binds.lives.textContent = "♥".repeat(Math.max(0, eng.state.lives));
-      if (binds.grade) binds.grade.textContent = App.gradeLabel(App.state.grade);
+      var s = eng.state;
+      var score = Math.floor(s.score);
+      var lives = "♥".repeat(Math.max(0, s.lives));
+      var grade = App.gradeLabel(App.state.grade);
+      var goal = s.goalText == null ? "—" : String(s.goalText);
+      var pct = Math.round(Math.max(0, Math.min(1, s.goalPct || 0)) * 100) + "%";
+      if (binds.score && hudCache.score !== score) { binds.score.textContent = score; hudCache.score = score; }
+      if (binds.lives && hudCache.lives !== lives) { binds.lives.textContent = lives; hudCache.lives = lives; }
+      if (binds.grade && hudCache.grade !== grade) { binds.grade.textContent = grade; hudCache.grade = grade; }
+      if (binds.goal && hudCache.goal !== goal) { binds.goal.textContent = goal; hudCache.goal = goal; }
+      if (binds.goalbar && hudCache.pct !== pct) { binds.goalbar.style.width = pct; hudCache.pct = pct; }
     };
 
     eng.customOverlay = function (html, handlers) {
@@ -184,7 +222,8 @@
     };
 
     eng.restart = function () {
-      eng.state = { score: 0, lives: 3, running: true, over: false, paused: false };
+      eng.state = { score: 0, lives: 3, running: true, over: false, paused: false, goalText: "—", goalPct: 0 };
+      if (eng.fx) eng.fx.clear();
       App.resetPool();
       if (eng.onReset) eng.onReset(eng);
       eng.hideOverlay();
@@ -194,9 +233,15 @@
 
     eng.loop = function (ts) {
       if (!eng.state.running) return;
-      var dt = Math.min((ts - eng.last) / 1000, 0.033);
+      var rawDt = Math.min((ts - eng.last) / 1000, 0.5);
+      // 世界推进使用封顶 dt（长卡顿不会让角色瞬间飞出去）；
+      // 输入冷却 / 缓冲使用真实间隔，卡顿恢复后按键立即生效，不会被“慢放”吞掉。
+      var dt = Math.min(rawDt, 0.033);
+      eng.realDt = rawDt;
       eng.last = ts;
       if (!eng.state.paused) {
+        // 特效层独立推进（粒子 / 屏震用封顶 dt，避免一次跳变）
+        if (eng.fx) eng.fx.update(dt);
         if (eng.onStep) eng.onStep(eng, dt);
         if (eng.onDraw) eng.onDraw(eng);
         eng.updateHud();
@@ -232,7 +277,12 @@
         if (down) eng.input[map[k] + "Edge"] = true;
       }
       eng.keys[k] = down;
-      if (down && !e.repeat) eng.edge[k] = true;
+      if (down && !e.repeat) {
+        eng.edge[k] = true;
+        // 离散动作在按下的同一事件循环内立即响应，不等下一帧（低端白板卡顿也不吞键）
+        // 返回 true 表示已消费，清掉 edge，避免下一帧再执行一次（例如吐冰→立即破冰）
+        if (eng.onAction && eng.onAction(eng, k)) eng.edge[k] = false;
+      }
     }
     var kd = function (e) { bindKey(e, true); };
     var ku = function (e) { bindKey(e, false); };
@@ -251,6 +301,7 @@
         eng.latch[name] = 0;                      // 按住期间不参与延迟释放
         eng.keys[name] = true;
         eng.edge[name] = true;
+        if (eng.onAction && eng.onAction(eng, name)) eng.edge[name] = false;
       } else {
         eng.latch[name] = 2;                      // 抬起延后 2 帧生效，短促点按不会被吞
       }
@@ -288,6 +339,7 @@
       eng.listeners.push(function () { window.removeEventListener("resize", rz); });
       eng.state.running = true;
       eng.state.over = false;
+      if (eng.fx) eng.fx.clear();
       if (eng.onReset) eng.onReset(eng);
       eng.updateHud();
       eng.last = performance.now();
@@ -296,6 +348,8 @@
     eng.detach = function () {
       eng.state.running = false;
       cancelAnimationFrame(eng.raf);
+      eng.bg = null;                     // 离开游戏释放全屏位图，避免三款背景同时占内存
+      if (eng.fx) eng.fx.clear();
       if (eng.onDetach) eng.onDetach(eng);
       eng.listeners.forEach(function (fn) { fn(); });
       eng.listeners = [];

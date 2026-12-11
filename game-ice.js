@@ -23,7 +23,28 @@
     { name: "coconut", color: "#a9743c" }
   ];
 
+  /* 吐冰 / 破冰在按下瞬间结算，避免低端设备帧卡顿吞掉操作；
+   * 冷却中则写入缓冲，由 onStep 补放。 */
+  function iceAction(eng, key) {
+    if (key !== "q" && key !== "p1a" && key !== " " && key !== "p2a") return;
+    var s = eng.state;
+    if (!s || !s.running || s.paused || s.over || s.phase !== "play") return;
+    var idx = (key === " " || key === "p2a") ? 1 : 0;
+    var p = s.players[idx];
+    if (!p) return;
+    if (p.actCd <= 0) {
+      p.actCd = 0.16;
+      p.actBuf = 0;
+      spitOrBreak(s, p, eng);
+      return true;
+    }
+    p.actBuf = 0.24;
+    return false;
+  }
+
   window.__registerEngine("ice", {
+    onAction: iceAction,
+
     onReset: function (eng) {
       var s = eng.state;
       s.level = 1;
@@ -34,6 +55,8 @@
       s.t = 0; s.score = 0;
       s.lives = (TUNE[App.state.grade] || TUNE.g8).lives;
       s.flash = 0;
+      s.goalText = "0 / 0"; s.goalPct = 0;
+      if (eng.fx) eng.fx.clear();
       buildLevel(s);
     },
 
@@ -81,10 +104,18 @@
       if (s.frozen > 0) s.frozen -= dt;
       if (s.boost > 0) s.boost -= dt;
       if (s.flash > 0) s.flash -= dt;
+      // 顶部提示条：文案变化后显示 2.6 秒并淡出，不再永久遮挡生命/关卡信息
+      if (s.msg && s.msg !== s._msgLast) { s._msgLast = s.msg; s.msgT = 2.6; }
+      if (s.msgT > 0) {
+        s.msgT -= dt;
+        if (s.msgT <= 0) { s.msg = ""; s._msgLast = ""; s.msgT = 0; }
+      }
       var K = eng.keys;
 
+      var bufDt = Math.min(eng.realDt || dt, 0.5);
       s.players.forEach(function (p, idx) {
-        if (p.cd > 0) p.cd -= dt;
+        if (p.cd > 0) p.cd = Math.max(0, p.cd - bufDt);
+        if (p.actCd > 0) p.actCd = Math.max(0, p.actCd - bufDt);
         if (p.invuln > 0) p.invuln -= dt;
 
         var keys = idx === 0
@@ -98,9 +129,29 @@
         else if (on(keys.right)) { dc = 1; }
         else if (on(keys.up)) { dr = -1; }
         else if (on(keys.down)) { dr = 1; }
-        if (dc || dr) { p.dc = dc; p.dr = dr; tryMove(s, p, dc, dr); }
 
-        if (edgeOn(keys.act)) spitOrBreak(s, p);
+        // 转身立即生效（吐冰方向跟手），移动仍按格子节奏推进
+        if (dc || dr) {
+          p.dc = dc; p.dr = dr;
+          if (p.cd > 0) { p.qc = dc; p.qr = dr; p.qT = 0.22; }
+          else tryMove(s, p, dc, dr);
+        } else if (p.qT > 0) {
+          // 冷却中按下的方向不会丢：缓冲窗口覆盖整个移动冷却
+          p.qT = Math.max(0, p.qT - bufDt);
+          if (p.qT <= 0) { p.qc = 0; p.qr = 0; }
+          else if (p.cd <= 0) { tryMove(s, p, p.qc, p.qr); p.qc = 0; p.qr = 0; p.qT = 0; }
+        }
+
+        // 吐冰也走缓冲：按下时若仍在冷却，冷却结束的那一帧自动补放
+        if (edgeOn(keys.act)) p.actBuf = 0.24;
+        if (p.actBuf > 0) {
+          p.actBuf = Math.max(0, p.actBuf - bufDt);
+          if (p.actCd <= 0) {
+            p.actCd = 0.16;
+            p.actBuf = 0;
+            spitOrBreak(s, p, eng);
+          }
+        }
       });
 
       // 敌人：慢速巡逻 / 快速追踪 / 固定守卫
@@ -154,11 +205,21 @@
       s.players.forEach(function (p) {
         if (p.invuln > 0) return;
         s.enemies.forEach(function (en) {
+          if (p.invuln > 0) return;
           if (en.c === p.c && en.r === p.r) {
             s.lives--; p.invuln = 1.6; s.flash = 0.35;
             App.sfx.hit();
-            var home = spawnOf(p);
+            if (eng.fx) {
+              var Gc = layout(eng.W, eng.H);
+              var hx = cx(Gc, p.c), hy = cy(Gc, p.r);
+              eng.fx.shake(8);
+              eng.fx.hitstop(0.05);
+              eng.fx.burst(hx, hy, { color: "#ffa3b8", count: 14, speed: 210, gravity: 380, size: 3, life: 0.5 });
+              eng.fx.text(hx, hy - Gc.cell * 0.7, "被抓住 -1", { color: "#ffd3dc", font: "900 17px 'Courier New', monospace", life: 0.8 });
+            }
+            var home = p.home || { c: 1, r: 1 };
             p.c = home.c; p.r = home.r;
+            p.qc = 0; p.qr = 0; p.qT = 0;
             if (s.lives <= 0) fail(eng);
           }
         });
@@ -170,10 +231,22 @@
         s.players.forEach(function (p) {
           if (p.c === f.c && p.r === f.r) {
             f.got = true; s.score += 10; App.sfx.coin();
+            if (eng.fx) {
+              var Gf = layout(eng.W, eng.H);
+              var fx0 = cx(Gf, f.c), fy0 = cy(Gf, f.r);
+              eng.fx.burst(fx0, fy0, { color: FRUITS[f.kind % FRUITS.length].color, count: 12, speed: 150, gravity: 240, size: 3, life: 0.45 });
+              eng.fx.text(fx0, fy0 - Gf.cell * 0.5, "+10", { color: "#fff2b0", font: "900 18px 'Courier New', monospace", life: 0.7 });
+            }
             maybeFruitAsk(eng);
           }
         });
       });
+
+      // 目标条：已吃水果 / 总数
+      var totalF = s.fruits.length, gotF = 0;
+      for (var fi = 0; fi < totalF; fi++) if (s.fruits[fi].got) gotF++;
+      s.goalPct = totalF ? gotF / totalF : 0;
+      s.goalText = gotF + " / " + totalF;
 
       // 通关
       var allEaten = s.fruits.length > 0 && s.fruits.every(function (f) { return f.got; });
@@ -187,16 +260,25 @@
 
     onDraw: function (eng) {
       var ctx = eng.canvas.getContext("2d");
+      var fx = eng.fx;
       var s = eng.state, W = eng.W, H = eng.H;
       var G = layout(W, H);
 
       ctx.clearRect(0, 0, W, H);
-      drawBackdrop(ctx, W, H, G);
+      // 天空/雪点/雪堆外框是静态的，烘焙一次即可
+      if (!eng.bg) eng.bakeBg(function (bx) { drawBackdrop(bx, W, H, G); });
+      if (!eng.drawBg(ctx)) drawBackdrop(ctx, W, H, G);
 
-      // 地块
+      ctx.save();
+      if (fx && (fx.dx || fx.dy)) ctx.translate(fx.dx, fx.dy);
+
+      // 地块：同类型同尺寸共用一个离屏精灵，避免每帧给 117 个格子重建渐变
       for (var r = 0; r < ROWS; r++) {
         for (var c = 0; c < COLS; c++) {
-          drawTile(ctx, G, c, r, s.grid[r][c], s.t);
+          var ty = s.grid[r][c];
+          var img = tileSprite(ty, G.cell, eng.dpr, (c + r) % 2 === 0);
+          if (img) ctx.drawImage(img, G.ox + c * G.cell, G.oy + r * G.cell, G.cell, G.cell);
+          else drawTile(ctx, G, c, r, ty, s.t);
         }
       }
 
@@ -215,8 +297,10 @@
       s.players.forEach(function (p, i) {
         drawCream(ctx, G, p, i, s.t);
       });
+      ctx.restore();
 
       drawHud(ctx, W, H, G, s);
+      if (fx) fx.draw(ctx);
 
       if (s.flash > 0) {
         ctx.fillStyle = "rgba(255,60,80," + (s.flash * 0.4) + ")";
@@ -333,6 +417,26 @@
         ctx.fillRect(x, y, S, S);
       }
     }
+  }
+
+  /* 地块精灵缓存：尺寸 / DPR 变化时自动重建 */
+  var TILE_CACHE = { key: "", imgs: {} };
+  function tileSprite(type, S, dpr, even) {
+    var sizeKey = (Math.round(S * 100) / 100) + "x" + dpr;
+    if (TILE_CACHE.key !== sizeKey) { TILE_CACHE.key = sizeKey; TILE_CACHE.imgs = {}; }
+    var k = type + (even ? "e" : "o");
+    var img = TILE_CACHE.imgs[k];
+    if (img) return img;
+    try {
+      var cv = document.createElement("canvas");
+      var px = Math.max(1, Math.round(S * dpr));
+      cv.width = px; cv.height = px;
+      var bx = cv.getContext("2d");
+      bx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawTile(bx, { ox: 0, oy: 0, cell: S }, even ? 1 : 0, 0, type, 0);
+      TILE_CACHE.imgs[k] = cv;
+      return cv;
+    } catch (e) { return null; }
   }
 
   /* ---------------- 物件 ---------------- */
@@ -534,14 +638,18 @@
     ctx.textAlign = "right";
     ctx.fillText("FRUIT " + leftFruit, W - 16, 62 + hs * 2.6);
 
-    // 顶部提示
-    if (s.msg) {
-      ctx.fillStyle = "rgba(10,36,56,0.6)";
-      var tw = Math.min(W - 40, ctx.measureText(s.msg).width + 90);
-      roundRect(ctx, (W - tw) / 2, 60, tw, 30, 15); ctx.fill();
-      ctx.fillStyle = "#dff4ff";
+    // 顶部提示（限时 + 淡出；位于生命/关卡行下方，避免遮挡）
+    if (s.msg && s.msgT > 0) {
+      var msgY = W <= 560 ? 98 : 104;
       ctx.font = "600 13px -apple-system, sans-serif";
-      ctx.fillText(s.msg, W / 2, 75);
+      var tw = Math.min(W - 40, ctx.measureText(s.msg).width + 56);
+      ctx.globalAlpha = Math.min(1, s.msgT / 0.4);
+      ctx.fillStyle = "rgba(10,36,56,0.66)";
+      roundRect(ctx, (W - tw) / 2, msgY, tw, 30, 15); ctx.fill();
+      ctx.fillStyle = "#dff4ff";
+      ctx.textAlign = "center";
+      ctx.fillText(s.msg, W / 2, msgY + 15);
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -591,7 +699,8 @@
       var c2 = 1 + Math.floor(Math.random() * (COLS - 2));
       var r2 = 1 + Math.floor(Math.random() * (ROWS - 2));
       if (grid[r2][c2] === T.WALL || grid[r2][c2] === T.HOUSE) continue;
-      if (c2 === 1 && r2 === 1) continue;
+      // 出生安全区（含正前方两格）留给玩家，避免水果/冰砖堵住第一波操作引导
+      if (c2 <= 3 && r2 <= 2) continue;
       var dup = s.fruits.some(function (f) { return f.c === c2 && f.r === r2; });
       if (dup) continue;
       // 关卡越高，水果越容易被冰砖包住：提高结冰概率
@@ -609,7 +718,7 @@
       for (var att = 0; att < 80; att++) {
         var ec = 1 + Math.floor(Math.random() * (COLS - 2));
         var er = 1 + Math.floor(Math.random() * (ROWS - 2));
-        if (Math.abs(ec - 1) + Math.abs(er - 1) < 4) continue;
+        if (Math.abs(ec - 1) + Math.abs(er - 1) < 5) continue;
         if (grid[er][ec] !== T.FLOOR) continue;
         if (s.enemies.some(function (x) { return x.c === ec && x.r === er; })) continue;
         if (s.fruits.some(function (f) { return f.c === ec && f.r === er && !f.got; })) continue;
@@ -624,12 +733,12 @@
     }
 
     s.players.push({
-      c: 1, r: 1, dc: 1, dr: 0, invuln: 0, cd: 0,
+      c: 1, r: 1, dc: 1, dr: 0, invuln: 0, cd: 0, actCd: 0, actBuf: 0, qc: 0, qr: 0, qT: 0,
       color: "#ff8fb8", color2: "#ffc0d4", home: { c: 1, r: 1 }
     });
     if (s.mode === "coop") {
       s.players.push({
-        c: COLS - 2, r: ROWS - 2, dc: -1, dr: 0, invuln: 0, cd: 0,
+        c: COLS - 2, r: ROWS - 2, dc: -1, dr: 0, invuln: 0, cd: 0, actCd: 0, actBuf: 0, qc: 0, qr: 0, qT: 0,
         color: "#8fd0ff", color2: "#c2e9ff", home: { c: COLS - 2, r: ROWS - 2 }
       });
     }
@@ -671,24 +780,41 @@
   function tryMove(s, p, dc, dr) {
     if (p.cd > 0) return;
     if (isFloor(s.grid, p.c + dc, p.r + dr)) {
-      p.c += dc; p.r += dr; p.cd = 0.14;
+      p.c += dc; p.r += dr; p.cd = 0.125;
     } else {
-      p.cd = 0.1;
+      p.cd = 0.09;                     // 撞墙轻惩罚，不打断连按节奏
     }
   }
 
-  function spitOrBreak(s, p) {
+  function spitOrBreak(s, p, eng) {
     var nc = p.c + p.dc, nr = p.r + p.dr;
     var t = tileAt(s.grid, nc, nr);
+    var G0 = eng ? layout(eng.W, eng.H) : null;
+    var hx = G0 ? cx(G0, p.c) : 0, hy = G0 ? cy(G0, p.r) : 0;
     if (t === T.ICE) {
       s.grid[nr][nc] = T.FLOOR;
       App.sfx.hit();
+      if (eng && eng.fx) {
+        var G = layout(eng.W, eng.H);
+        eng.fx.burst(cx(G, nc), cy(G, nr), { color: "rgba(200,240,255,0.95)", count: 10, speed: 150, gravity: 260, size: 3, life: 0.4 });
+        eng.fx.ring(cx(G, nc), cy(G, nr), { color: "rgba(160,232,255,0.9)", r0: G.cell * 0.2, r1: G.cell * 0.62, width: 3 });
+      }
     } else if (t === T.FLOOR &&
       !enemyAt(s, nc, nr, null) &&
       !s.players.some(function (q) { return q.c === nc && q.r === nr; }) &&
       !s.fruits.some(function (f) { return f.c === nc && f.r === nr && !f.got; })) {
       s.grid[nr][nc] = T.ICE;
       App.sfx.coin();
+      if (eng && eng.fx) {
+        var G2 = layout(eng.W, eng.H);
+        eng.fx.burst(cx(G2, nc), cy(G2, nr), { color: "rgba(240,252,255,0.95)", count: 6, speed: 90, gravity: 120, size: 2.6, life: 0.3 });
+      }
+    } else if (eng && eng.fx) {
+      // 无法吐冰（墙 / 水果 / 敌人 / 玩家占据）：给一次小反馈，避免“按键没反应”
+      var why = t === T.WALL || t === T.HOUSE ? "被挡住了" : "这里不能放冰";
+      eng.fx.text(hx, hy - G0.cell * 0.55, why, {
+        color: "rgba(255,255,255,0.92)", font: "800 14px -apple-system, 'Segoe UI', sans-serif", life: 0.65, rise: 30
+      });
     }
   }
 
@@ -788,7 +914,8 @@
     s.score = 0;
     s.lives = (TUNE[App.state.grade] || TUNE.g8).lives;
     s.paused = false; s.phase = "play";
-    s.msg = "吃光全部水果！";
+    s.goalText = "0 / 0"; s.goalPct = 0;
+    s.msg = "吃光全部水果！"; s.msgT = 0; s._msgLast = "";
     buildLevel(s);
     eng.hideOverlay();
   }

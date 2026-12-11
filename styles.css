@@ -16,6 +16,20 @@
   --green: #3ddc97;
   --red: #ff5a6a;
   --radius: 16px;
+
+  /* ---------- 统一设计令牌：间距 / 圆角 / 缓动 / 时长 / 字号 / 阴影 ---------- */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  --r-xs: 6px;  --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-pill: 999px;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 90ms; --dur: 150ms; --dur-slow: 240ms;
+  --fs-xs: 11px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 19px; --fs-xl: 24px;
+  --shadow-1: 0 4px 14px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 14px 40px rgba(0, 0, 0, 0.45);
+  --focus-ring: 0 0 0 3px rgba(159, 232, 255, 0.75);
+  /* 皮肤级令牌：按压位移 / 按压缩放 / 强调色（各皮肤覆盖） */
+  --press-y: 2px; --press-s: 0.96; --ui-accent: #9fe8ff;
+  --hud-gap: 8px; --hud-btn: 44px;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -193,22 +207,21 @@ body {
   width: 44px; height: 44px;
   border-radius: 12px;
   border: 1px solid rgba(146, 210, 255, 0.35);
-  background: rgba(8, 14, 30, 0.55);
+  background: rgba(8, 14, 30, 0.8);
   color: #dceaff;
   font-size: 18px;
   line-height: 1;
   display: inline-flex; align-items: center; justify-content: center;
-  backdrop-filter: blur(6px);
+  /* 不用 backdrop-filter：大屏/核显上实时模糊动态画布会让帧率骤降 */
 }
 .hud-btn:active { background: rgba(57, 213, 255, 0.25); }
 .grade-label {
   font-size: 12px;
   color: #cfe2ff;
-  background: rgba(8, 14, 30, 0.5);
+  background: rgba(8, 14, 30, 0.74);
   border: 1px solid rgba(146, 210, 255, 0.25);
   border-radius: 999px;
   padding: 6px 12px;
-  backdrop-filter: blur(6px);
 }
 .hud-lives { color: #ff6b7d; letter-spacing: 2px; font-size: 14px; }
 .hud-space { flex: 1; }
@@ -227,7 +240,7 @@ body {
   width: 62px; height: 62px;
   border-radius: 18px;
   border: 1px solid rgba(150, 214, 255, 0.4);
-  background: rgba(12, 22, 44, 0.55);
+  background: rgba(12, 22, 44, 0.78);
   color: #e6f2ff;
   font-size: 19px;
   font-weight: 700;
@@ -235,7 +248,6 @@ body {
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
-  backdrop-filter: blur(6px);
 }
 .tbtn.wide { width: 82px; font-size: 17px; }
 .tbtn:active,
@@ -278,7 +290,6 @@ body {
   border-radius: 18px;
   padding: 16px 18px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(57, 213, 255, 0.12) inset;
-  backdrop-filter: blur(10px);
 }
 .prompt-q {
   display: flex;
@@ -383,7 +394,7 @@ body {
     font-size: 34px; font-weight: 800;
     border-radius: 24px;
     border: 2px solid rgba(150, 214, 255, 0.45);
-    background: rgba(10, 20, 40, 0.62);
+    background: rgba(10, 20, 40, 0.82);
   }
   .tbtn.wide { width: 104px; font-size: 26px; }
   .pad-left { left: 26px; }
@@ -459,7 +470,6 @@ body {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
-  backdrop-filter: blur(8px);
 }
 .tut-card.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .tut-card h3 {
@@ -955,3 +965,299 @@ body {
 /* 神庙石门拱形收紧，避免像遮阳篷 */
 .skin-runner .rm-arch { left: 12%; right: 12%; top: -3%; height: 17%; border-radius: 100% 100% 0 0 / 100% 100% 0 0; }
 .skin-runner .rm-gate { padding-top: 44px; }
+
+/* ============================================================
+ * 统一设计层：HUD 信息层级 + 交互组件规范（三款皮肤共用结构）
+ * ============================================================ */
+
+/* ---------- HUD：左上返回 + 标题/年级，中上目标进度，右上工具组 ---------- */
+.hud-top { gap: var(--hud-gap); }
+.hud-id { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.hud-title {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #eaf6ff;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+.hud-goal {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  background: rgba(8, 14, 30, 0.78);
+  border: 1px solid rgba(146, 210, 255, 0.3);
+  font-size: var(--fs-sm);
+  line-height: 1;
+  color: #dceaff;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.hud-goal .hg-k { font-size: 10px; letter-spacing: 1.5px; opacity: 0.68; }
+.hud-goal .hg-val { font-weight: 800; font-variant-numeric: tabular-nums; }
+.hg-track {
+  width: clamp(56px, 10vw, 140px);
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.hg-track i {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, #39d5ff, #9fe8ff);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+/* 皮肤配色映射：只换色，不动结构 */
+.skin-runner {
+  --ui-accent: #ffd479;
+  --press-y: 2px;
+}
+.skin-runner .hud-title { font-family: Georgia, "Songti SC", serif; letter-spacing: 2px; color: #ffe6a3; }
+.skin-runner .hud-goal {
+  background: rgba(61, 47, 24, 0.82);
+  border: 2px solid #33270f;
+  color: #ffe6a3;
+  font-family: Georgia, "Songti SC", serif;
+}
+.skin-runner .hg-track { background: rgba(51, 39, 15, 0.55); }
+.skin-runner .hg-track i { background: linear-gradient(90deg, #e8971f, #ffdb8c); }
+
+.skin-badminton {
+  --ui-accent: #ffffff;
+  --press-y: 3px;
+  --press-s: 1;
+}
+.skin-badminton .hud-title {
+  font-family: "Courier New", ui-monospace, monospace;
+  letter-spacing: 3px;
+  color: #17181a;
+  text-shadow: 2px 2px 0 rgba(255, 255, 255, 0.85);
+}
+.skin-badminton .hud-goal {
+  background: #17181a;
+  border: 3px solid #fff;
+  border-radius: 0;
+  color: #fff;
+  font-family: "Courier New", ui-monospace, monospace;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.skin-badminton .hg-track { border-radius: 0; background: rgba(255, 255, 255, 0.25); }
+.skin-badminton .hg-track i { border-radius: 0; background: #ffd166; }
+/* 羽球画布顶部已有记分牌，目标条下移一行避让 */
+.skin-badminton .hud-goal { top: calc(13.5vh + 4px); }
+
+.skin-ice {
+  --ui-accent: #f4c542;
+  --press-y: 4px;
+  --press-s: 1;
+}
+.skin-ice .hud-title {
+  font-family: "Courier New", ui-monospace, monospace;
+  letter-spacing: 2px;
+  color: #17476e;
+  text-shadow: 1px 1px 0 #fff;
+}
+.skin-ice .hud-goal {
+  background: #2b8fd6;
+  border: 3px solid #17476e;
+  border-radius: 0;
+  color: #fff;
+  font-family: "Courier New", ui-monospace, monospace;
+  font-weight: 900;
+}
+.skin-ice .hg-track { border-radius: 0; background: rgba(23, 71, 110, 0.45); }
+.skin-ice .hg-track i { border-radius: 0; background: #f4c542; }
+
+/* ---------- 交互组件统一规范：位移 + 高光 + 阴影收敛 ---------- */
+.icon-btn,
+.hud-btn,
+.tbtn,
+.btn,
+.prompt-btn,
+.rbtn,
+.pbtn,
+.ibtn,
+.mini-skin,
+.im-color,
+.im-lv,
+.rchar,
+.bm-av,
+.pbtn-play,
+.ibtn-lick {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+  touch-action: manipulation;
+}
+.tbtn, .im-color { touch-action: none; }
+
+/* 按下：统一下沉 + 轻微缩放，给出明确“已触发”反馈 */
+.game-shell .btn:active,
+.game-shell .prompt-btn:active,
+.game-shell .hud-btn:active,
+.game-shell .rbtn:active,
+.game-shell .pbtn:active,
+.game-shell .ibtn:active,
+.game-shell .tbtn:active,
+.game-shell .tbtn.on {
+  filter: brightness(1.06);
+}
+.game-shell .btn:active,
+.game-shell .hud-btn:active,
+.game-shell .rbtn:active,
+.game-shell .pbtn:active,
+.game-shell .ibtn:active {
+  transform: translateY(var(--press-y));
+}
+.stage-wrap .tbtn.on,
+.stage-wrap .tbtn:active {
+  transform: scale(0.93);
+  box-shadow: 0 0 0 4px rgba(57, 213, 255, 0.18), 0 0 18px rgba(57, 213, 255, 0.35);
+}
+
+/* 键盘可达性：白板外接键盘 / 电脑操作都能看到焦点 */
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.hud-btn:focus-visible,
+.tbtn:focus-visible,
+.rbtn:focus-visible,
+.pbtn:focus-visible,
+.ibtn:focus-visible,
+.prompt-btn:focus-visible,
+.mini-skin:focus-visible,
+.im-color:focus-visible,
+.im-lv:focus-visible,
+.rchar:focus-visible,
+.bm-av:focus-visible,
+.pbtn-play:focus-visible,
+.ibtn-lick:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* 禁用 / 锁定态：统一降透明、去掉位移动效 */
+.game-shell [disabled],
+.game-shell .lock,
+.im-lv.lock { cursor: default; }
+
+/* 触控按键按下态：皮肤色由 --ui-accent 派生，不再各写一套 */
+.stage-wrap .tbtn.on::after { content: none; }
+
+/* HUD / 触控键进入动画：只做一次性淡入，不做常驻循环动画 */
+.hud-top { animation: hud-in var(--dur-slow) var(--ease-out) both; }
+@keyframes hud-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 答题卡出现：轻推 + 淡入，减少突兀感 */
+.prompt-card { animation: prompt-in var(--dur-slow) var(--ease-spring) both; }
+@keyframes prompt-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.prompt-btn.is-right { animation: right-pop 260ms var(--ease-spring); }
+.prompt-btn.is-wrong { animation: wrong-shake 240ms var(--ease-out); }
+@keyframes right-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes wrong-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+/* 结算卡：从下浮入 */
+.overlay-card { animation: card-in var(--dur-slow) var(--ease-spring) both; }
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- 大屏 / 希沃白板：HUD 与目标条同步放大一档 ---------- */
+@media (min-width: 1024px) {
+  :root { --hud-gap: 10px; --hud-btn: 50px; }
+  .hud-btn { width: var(--hud-btn); height: var(--hud-btn); font-size: 21px; border-radius: 14px; }
+  .grade-label { font-size: 14px; padding: 8px 15px; }
+  .hud-title { font-size: 18px; }
+  .hud-goal { font-size: 15px; padding: 8px 18px; gap: 10px; }
+  .hud-goal .hg-k { font-size: 11px; }
+  .hg-track { width: clamp(90px, 12vw, 190px); height: 8px; }
+  .stage-wrap .tbtn, .skin-runner .pad .tbtn, .skin-badminton .pad .tbtn, .skin-ice .pad .tbtn {
+    font-size: 34px;
+  }
+}
+
+@media (min-width: 1500px) and (orientation: landscape) {
+  :root { --hud-gap: 14px; --hud-btn: 56px; }
+  .hud-title { font-size: 21px; letter-spacing: 3px; }
+  .hud-goal { font-size: 17px; padding: 9px 22px; }
+  .hud-goal .hg-k { font-size: 12px; }
+}
+
+/* 中屏：年级胶囊让位给居中的目标条，避免与标题/工具组重叠 */
+@media (max-width: 900px) {
+  .hud-id .grade-label { display: none; }
+}
+
+/* 手机竖屏：目标条回到左侧信息流，标题/年级隐藏，保证单行不重叠 */
+@media (max-width: 560px) {
+  .hud-top { gap: 6px; left: 8px; right: 8px; }
+  .hud-id { display: none; }
+  .hud-lives { display: none; }   /* 画布内已有爱心/圆点生命，避免与工具条抢行 */
+  .hud-goal {
+    position: static;
+    transform: none;
+    top: auto;
+    font-size: var(--fs-xs);
+    padding: 5px 9px;
+    gap: 5px;
+    flex: 0 0 auto;
+    letter-spacing: 0;
+  }
+  .hud-goal .hg-k, .hud-goal .hg-track { display: none; }
+  .hud-btn { width: 40px; height: 40px; font-size: 16px; border-radius: 11px; }
+  .hud-space { min-width: 4px; }
+}
+
+/* 横屏矮屏（手机横握 / 小尺寸白板）：按键收一档，避免挤压画面 */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1100px) {
+  .tbtn { width: 76px; height: 76px; font-size: 26px; border-radius: 18px; }
+  .tbtn.wide { width: 76px; font-size: 22px; }
+  .pad { gap: 18px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .hud-btn { width: 40px; height: 40px; font-size: 16px; }
+  #prompt-layer { bottom: 8%; }
+}
+
+/* ≥1280：首页四张卡同一排，避免“3+1”失衡，也充分利用希沃白板宽度 */
+@media (min-width: 1280px) {
+  .app { max-width: 1320px; }
+  .game-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; }
+}
+
+/* 低动态偏好：关闭非必要动效，保留静态视觉 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

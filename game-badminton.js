@@ -39,6 +39,9 @@
       s.t = 0;
       s.serveSide = "p1";
       s.flashMsg = 0;
+      s.hitBuf = 0; s.hitBuf2 = 0; s.jumpBuf = 0;
+      s.goalText = "0 / 21"; s.goalPct = 0;
+      if (eng.fx) eng.fx.clear();
       if (eng.p2pad) eng.p2pad.hidden = true;
       eng.shell.classList.remove("mode-2p");
     },
@@ -88,16 +91,30 @@
       if (s.flashMsg > 0) s.flashMsg -= dt;
       if (s.roundT > 0) s.roundT -= dt;
       if (s.smashT > 0) s.smashT -= dt;
+      var bufDt = Math.min(eng.realDt || dt, 0.5);
+      if (s.hitBuf > 0) s.hitBuf = Math.max(0, s.hitBuf - bufDt);
+      if (s.hitBuf2 > 0) s.hitBuf2 = Math.max(0, s.hitBuf2 - bufDt);
+      if (s.jumpBuf > 0) s.jumpBuf = Math.max(0, s.jumpBuf - bufDt);
 
       var L = court(eng.W, eng.H);
       var K = eng.keys;
+      var E = eng.edge;
       var p1 = s.p1, p2 = s.p2;
+
+      // 输入缓冲：挥拍 / 起跳提前按下也能在窗口内生效
+      if (E.s || E.p1a) s.hitBuf = 0.24;
+      if (E.arrowdown || E.p2a) s.hitBuf2 = 0.24;
+      if (E.w || E.p1up) s.jumpBuf = 0.2;
+
+      // 中上目标条：先到 21 分
+      s.goalPct = Math.min(1, s.pScore / 21);
+      s.goalText = s.pScore + " / 21";
 
       // ---- 1P ----
       if (K.a || K.p1left) p1.x -= L.speed * dt;
       if (K.d || K.p1right) p1.x += L.speed * dt;
       p1.x = Math.max(L.left + L.bodyW * 0.8, Math.min(L.netX - L.bodyW * 1.1, p1.x));
-      if ((K.w || K.p1up) && p1.py === 0) { p1.vy = L.jumpV; App.sfx.click(); }
+      if (s.jumpBuf > 0 && p1.py === 0 && p1.vy === 0) { p1.vy = L.jumpV; s.jumpBuf = 0; App.sfx.click(); }
       if (p1.vy !== 0 || p1.py > 0) {
         p1.vy -= L.grav * 1.1 * dt; p1.py += p1.vy * dt;
         if (p1.py <= 0) { p1.py = 0; p1.vy = 0; }
@@ -168,16 +185,16 @@
         sh.trail.push({ x: sh.x, y: sh.y });
         if (sh.trail.length > 16) sh.trail.shift();
 
-        // 1P 击球
+        // 1P 击球：判定半径放宽 15%，配合 0.16 秒输入缓冲，手感更跟手
         var h1 = Math.hypot(sh.x - p1.x, sh.y - (L.floorY - p1.py - L.bodyH * 0.8));
-        if ((K.s || K.p1a) && sh.x < L.netX && h1 < L.reach && sh.vy > -120) {
-          hit(eng, L, p1, 1); p1.swing = 0.18;
+        if ((K.s || K.p1a || s.hitBuf > 0) && sh.x < L.netX && h1 < L.reach * 1.15 && sh.vy > -120) {
+          hit(eng, L, p1, 1); p1.swing = 0.18; s.hitBuf = 0;
         }
         // 2P 击球
         var h2 = Math.hypot(sh.x - p2.x, sh.y - (L.floorY - p2.py - L.bodyH * 0.8));
         if (h2 < L.reach && sh.vy > -120) {
           if (s.mode === "2p") {
-            if (K.arrowdown || K.p2a) { hit(eng, L, p2, -1); p2.swing = 0.18; }
+            if (K.arrowdown || K.p2a || s.hitBuf2 > 0) { hit(eng, L, p2, -1); p2.swing = 0.18; s.hitBuf2 = 0; }
           } else if (s.shuttle.vx > 0) {
             hit(eng, L, p2, -1); p2.swing = 0.18;
           }
@@ -197,12 +214,20 @@
       var s = eng.state, W = eng.W, H = eng.H;
       var L = court(W, H);
 
+      var fx = eng.fx;
       ctx.clearRect(0, 0, W, H);
-      drawArena(ctx, W, H, L);
+      // 场地静态烘焙：水泥墙颗粒噪点 520 个点 + 多层渐变不再逐帧重画
+      if (!eng.bg) eng.bakeBg(function (bx) { drawArena(bx, W, H, L); });
+      if (!eng.drawBg(ctx)) drawArena(ctx, W, H, L);
+
+      ctx.save();
+      if (fx && (fx.dx || fx.dy)) ctx.translate(fx.dx, fx.dy);
       drawNet(ctx, L);
       drawStick(ctx, s.p1.x, L.floorY - s.p1.py, L, s.p1);
       drawStick(ctx, s.p2.x, L.floorY - s.p2.py, L, s.p2);
       drawShuttle(ctx, s.shuttle, L, s.smashT);
+      ctx.restore();
+
       drawScore(ctx, L, s);
       drawRound(ctx, L, s, W);
 
@@ -219,6 +244,7 @@
         ctx.fillText(s.msg, W / 2, L.floorY - L.courtH * 0.55);
         ctx.restore();
       }
+      if (fx) fx.draw(ctx);
     }
   });
 
@@ -245,59 +271,59 @@
     ctx.fillStyle = "#151a21";
     ctx.fillRect(0, 0, W, H);
 
-    // 水泥墙
-    var g = ctx.createLinearGradient(0, L.top, 0, L.floorY);
+    // 水泥墙：整屏铺满，竖屏 / 超宽屏不再出现大面积黑边
+    var g = ctx.createLinearGradient(0, 0, 0, L.floorY);
     g.addColorStop(0, "#b6bcc3");
     g.addColorStop(0.5, "#a6adb5");
     g.addColorStop(1, "#8b9299");
     ctx.fillStyle = g;
-    ctx.fillRect(L.left, L.top, L.courtW, L.floorY - L.top);
+    ctx.fillRect(0, 0, W, L.floorY);
 
     // 墙面竖向分格（水泥板缝）
     ctx.strokeStyle = "rgba(120,126,134,0.35)";
     ctx.lineWidth = 1;
-    for (var pn = 1; pn < 8; pn++) {
-      var px = L.left + L.courtW * (pn / 8);
-      ctx.beginPath(); ctx.moveTo(px, L.top); ctx.lineTo(px, L.floorY); ctx.stroke();
+    for (var pn = 1; pn < 10; pn++) {
+      var px = W * (pn / 10);
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, L.floorY); ctx.stroke();
     }
     ctx.strokeStyle = "rgba(255,255,255,0.16)";
-    for (var pn2 = 0; pn2 < 8; pn2++) {
-      var px2 = L.left + L.courtW * (pn2 / 8) + 1;
-      ctx.beginPath(); ctx.moveTo(px2, L.top); ctx.lineTo(px2, L.floorY); ctx.stroke();
+    for (var pn2 = 0; pn2 < 10; pn2++) {
+      var px2 = W * (pn2 / 10) + 1;
+      ctx.beginPath(); ctx.moveTo(px2, 0); ctx.lineTo(px2, L.floorY); ctx.stroke();
     }
 
     // 颗粒噪点
     ctx.fillStyle = "rgba(70,76,84,0.10)";
     for (var i = 0; i < 520; i++) {
-      var rx = L.left + ((i * 79) % Math.max(1, Math.ceil(L.courtW)));
-      var ry = L.top + ((i * 137) % Math.max(1, Math.ceil(L.floorY - L.top)));
+      var rx = (i * 79) % Math.max(1, Math.ceil(W));
+      var ry = (i * 137) % Math.max(1, Math.ceil(L.floorY));
       ctx.fillRect(rx, ry, 2, 1);
     }
 
     // 墙脚踢脚线
     ctx.fillStyle = "rgba(88,94,102,0.55)";
-    ctx.fillRect(L.left, L.floorY - L.courtH * 0.045, L.courtW, L.courtH * 0.045);
+    ctx.fillRect(0, L.floorY - L.courtH * 0.045, W, L.courtH * 0.045);
     ctx.fillStyle = "rgba(255,255,255,0.18)";
-    ctx.fillRect(L.left, L.floorY - L.courtH * 0.045, L.courtW, 2);
+    ctx.fillRect(0, L.floorY - L.courtH * 0.045, W, 2);
 
-    // 木地板
+    // 木地板：同样整屏铺满
     var fg = ctx.createLinearGradient(0, L.floorY, 0, H);
     fg.addColorStop(0, "#e0b075");
     fg.addColorStop(0.5, "#d19f61");
     fg.addColorStop(1, "#b9834a");
     ctx.fillStyle = fg;
-    ctx.fillRect(L.left, L.floorY, L.courtW, H - L.floorY);
+    ctx.fillRect(0, L.floorY, W, H - L.floorY);
 
     ctx.strokeStyle = "rgba(140,96,50,0.30)";
     ctx.lineWidth = 1;
     for (var r = 1; r <= 7; r++) {
       var yy = L.floorY + (H - L.floorY) * (r / 7.4);
       if (yy > H) break;
-      ctx.beginPath(); ctx.moveTo(L.left, yy); ctx.lineTo(L.right, yy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
     }
     ctx.strokeStyle = "rgba(160,110,60,0.14)";
     for (var c = 0; c < 18; c++) {
-      var xx = L.left + L.courtW * (c / 17);
+      var xx = W * (c / 17);
       ctx.beginPath(); ctx.moveTo(xx, L.floorY); ctx.lineTo(xx, H); ctx.stroke();
     }
 
@@ -610,6 +636,22 @@
       s.flashMsg = 0.7;
       App.sfx.coin();
     } else App.sfx.hit();
+
+    if (eng.fx) {
+      eng.fx.burst(s.shuttle.x, s.shuttle.y, {
+        color: smash ? "#ffd166" : "#e6eef8",
+        count: smash ? 18 : 8,
+        speed: smash ? 300 : 150,
+        gravity: 420, size: 2.8, life: 0.45
+      });
+      if (smash) {
+        eng.fx.shake(9);
+        eng.fx.hitstop(0.05);
+        eng.fx.text(s.shuttle.x, s.shuttle.y - L.courtH * 0.08, "扣杀！", {
+          color: "#ffd166", font: "900 26px 'Courier New', monospace", life: 0.8
+        });
+      }
+    }
   }
 
   function onLand(eng, winner) {
@@ -636,6 +678,17 @@
       s.msg = "答错 · 本次得分无效";
       s.flashMsg = 1.1;
       App.sfx.wrong();
+    }
+    if (eng.fx) {
+      eng.fx.text(eng.W / 2, eng.H * 0.30, s.msg, {
+        color: right ? "#ffe08a" : "#ffb3ab",
+        font: "900 24px 'Courier New', monospace", life: 1.1
+      });
+      if (right) {
+        eng.fx.ring(eng.W / 2, eng.H * 0.52, { color: "rgba(255,209,102,0.85)", r0: 20, r1: Math.min(eng.W, eng.H) * 0.4, width: 4 });
+      } else {
+        eng.fx.shake(5);
+      }
     }
     if (s.pScore >= 21 && s.pScore - s.aScore >= 2) return endMatch(eng, true);
     if (s.aScore >= 21 && s.aScore - s.pScore >= 2) return endMatch(eng, false);
@@ -705,6 +758,8 @@
     s.phase = "serve";
     s.serveSide = "p1";
     s.pScore = 0; s.aScore = 0;
+    s.hitBuf = 0; s.hitBuf2 = 0; s.jumpBuf = 0;
+    s.goalText = "0 / 21"; s.goalPct = 0;
     s.msg = "发球！";
     s.flashMsg = 1;
     s.roundT = 1.8;

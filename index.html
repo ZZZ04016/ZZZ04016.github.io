@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>英语科幻竞技场 · English Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230a1024'/%3E%3Cpath d='M6 16 L12 6 L18 16 M8.5 12 h7' stroke='%2339d5ff' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- ================= 首页 ================= -->
+    <section id="screen-hub" class="screen active">
+      <div class="topbar">
+        <div class="brand">
+          <h1>英语科幻竞技场</h1>
+          <span class="sub">English Arcade · 边玩边记单词</span>
+        </div>
+        <div class="spacer"></div>
+        <button class="icon-btn" id="mute-btn" type="button" aria-label="音效开关">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5 6 9H2v6h4l5 4z"/><path id="mute-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="grade-row" id="grade-row">
+        <div class="grade-pill" data-grade="g7">
+          <div class="g-name">七年级</div>
+          <div class="g-desc">简单 · 基础词</div>
+        </div>
+        <div class="grade-pill" data-grade="g8">
+          <div class="g-name">八年级</div>
+          <div class="g-desc">中等 · 进阶词</div>
+        </div>
+        <div class="grade-pill" data-grade="g9">
+          <div class="g-name">九年级</div>
+          <div class="g-desc">困难 · 核心词</div>
+        </div>
+      </div>
+
+      <div class="game-grid" id="game-grid">
+        <div class="game-card" data-game="runner">
+          <div class="card-tag">跑酷</div>
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="var(--cyan)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="13" cy="5" r="2"/><path d="M12 8 8 12l3 2-1 4M12 8l4 3 3 1M11 14l-2 5"/>
+            </svg>
+          </div>
+          <div class="card-title">神庙狂奔</div>
+          <div class="card-desc">追尾视角石桥跑酷，跳、滑铲、变道，收集金币与单词。</div>
+        </div>
+
+        <div class="game-card" data-game="badminton">
+          <div class="card-tag">对战</div>
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="var(--pink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="7" cy="16" r="4"/><path d="M10 13 19 4M17 6l2 2"/>
+            </svg>
+          </div>
+          <div class="card-title">羽球对决</div>
+          <div class="card-desc">火柴人 2D 羽毛球，单人 / 双人，网前跳起扣杀。</div>
+        </div>
+
+        <div class="game-card" data-game="ice">
+          <div class="card-tag">闯关</div>
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 10a5 5 0 0 1 10 0l-1 7H8z"/><path d="M9 10h6"/>
+            </svg>
+          </div>
+          <div class="card-title">冰淇凌大作战</div>
+          <div class="card-desc">方格闯关，吐冰砖封路、破冰开路，吃光全部水果。</div>
+        </div>
+
+        <div class="game-card locked">
+          <div class="card-tag">预留</div>
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+          </div>
+          <div class="card-title">第四玩法</div>
+          <div class="card-desc">后续补充，敬请期待。</div>
+          <div class="lock-note">COMING SOON</div>
+        </div>
+      </div>
+
+      <p class="hub-tip">支持电脑键盘、鼠标与触屏（希沃白板直接点按 / 滑动）</p>
+    </section>
+
+    <!-- ================= 神庙狂奔 ================= -->
+    <section id="game-runner" class="screen game-screen">
+      <div class="game-shell skin-runner" data-engine="runner">
+        <div class="stage-wrap">
+          <canvas data-canvas="runner"></canvas>
+
+          <div class="hud-top">
+            <button class="hud-btn" data-action="back" type="button" aria-label="返回">←</button>
+            <span class="grade-label" data-bind="grade"></span>
+            <span class="hud-lives" data-bind="lives"></span>
+            <span class="hud-space"></span>
+            <button class="hud-btn" data-action="mute" type="button" aria-label="静音">♪</button>
+            <button class="hud-btn" data-action="help" type="button" aria-label="操作说明">?</button>
+            <button class="hud-btn" data-action="pause" type="button" aria-label="暂停">❚❚</button>
+            <button class="hud-btn" data-action="fullscreen" type="button" aria-label="全屏">⛶</button>
+          </div>
+
+          <div id="prompt-layer"></div>
+          <div class="overlay" data-overlay="runner" hidden></div>
+
+          <div class="game-menu runner-menu" hidden>
+            <div class="rm-gate">
+              <div class="rm-col rm-col-l"></div>
+              <div class="rm-col rm-col-r"></div>
+              <div class="rm-arch"></div>
+              <div class="rm-inner">
+                <div class="rm-plate">
+                  <div class="rm-title">神庙狂奔</div>
+                  <div class="rm-sub">TEMPLE RUN</div>
+                </div>
+                <div class="rm-btns">
+                  <button class="rbtn primary" data-menu="start" type="button">开始游戏</button>
+                  <button class="rbtn" data-menu="char" type="button">角色选择</button>
+                  <button class="rbtn" data-menu="back" type="button">返回主页</button>
+                </div>
+                <div class="rm-best" data-menu="best"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="game-menu runner-menu" data-panel="char" hidden>
+            <div class="rm-inner">
+              <div class="rm-plate small"><div class="rm-title">角色选择</div></div>
+              <div class="rchar-row" data-charrow></div>
+              <div class="rm-btns row">
+                <button class="rbtn" data-menu="undo" type="button">返回</button>
+                <button class="rbtn primary" data-menu="start" type="button">开始游戏</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pad pad-left">
+            <button class="tbtn" data-ctl="left" type="button">◀</button>
+            <button class="tbtn" data-ctl="right" type="button">▶</button>
+          </div>
+          <div class="pad pad-right">
+            <button class="tbtn wide" data-ctl="jump" type="button">跳</button>
+            <button class="tbtn wide" data-ctl="down" type="button">铲</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 羽球对决 ================= -->
+    <section id="game-badminton" class="screen game-screen">
+      <div class="game-shell skin-badminton" data-engine="badminton">
+        <div class="stage-wrap">
+          <canvas data-canvas="badminton"></canvas>
+
+          <div class="hud-top">
+            <button class="hud-btn" data-action="back" type="button" aria-label="返回">←</button>
+            <span class="grade-label" data-bind="grade"></span>
+            <span class="hud-space"></span>
+            <button class="hud-btn" data-action="mute" type="button" aria-label="静音">♪</button>
+            <button class="hud-btn" data-action="help" type="button" aria-label="操作说明">?</button>
+            <button class="hud-btn" data-action="pause" type="button" aria-label="暂停">❚❚</button>
+            <button class="hud-btn" data-action="fullscreen" type="button" aria-label="全屏">⛶</button>
+          </div>
+
+          <div id="prompt-layer"></div>
+          <div class="overlay" data-overlay="badminton" hidden></div>
+
+          <div class="game-menu bad-menu" hidden>
+            <div class="bm-grain"></div>
+            <button class="pbtn-play" data-menu="play" type="button">PLAY</button>
+            <div class="bm-foot">STICK BADMINTON 2</div>
+          </div>
+
+          <div class="game-menu bad-menu" data-panel="pick" hidden>
+            <div class="bm-grain"></div>
+            <div class="bm-head">SELECT PLAYER</div>
+            <div class="bm-mode">
+              <button class="pbtn" data-menu="mode1" type="button">单人模式</button>
+              <button class="pbtn" data-menu="mode2" type="button">双人模式</button>
+            </div>
+            <div class="bm-avatars" data-avatars></div>
+            <div class="bm-actions">
+              <button class="pbtn ghost" data-menu="undo" type="button">UNDO</button>
+              <button class="pbtn" data-menu="start" type="button">START</button>
+            </div>
+            <div class="bm-note" data-modenote>单人模式 · 对战电脑</div>
+          </div>
+
+          <div class="pad pad-left">
+            <button class="tbtn" data-ctl="p1left" type="button">◀</button>
+            <button class="tbtn" data-ctl="p1right" type="button">▶</button>
+            <button class="tbtn wide only2p" data-ctl="p1up" type="button">跳</button>
+            <button class="tbtn wide only2p" data-ctl="p1a" type="button">击</button>
+          </div>
+          <div class="pad pad-right pad-p1act" data-pad="p1act">
+            <button class="tbtn wide" data-ctl="p1up" type="button">跳</button>
+            <button class="tbtn wide" data-ctl="p1a" type="button">击</button>
+          </div>
+          <div class="pad pad-right" data-pad="p2" hidden>
+            <button class="tbtn" data-ctl="p2left" type="button">◀</button>
+            <button class="tbtn" data-ctl="p2right" type="button">▶</button>
+            <button class="tbtn wide" data-ctl="p2up" type="button">跳</button>
+            <button class="tbtn wide" data-ctl="p2a" type="button">击</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 冰淇凌大作战 ================= -->
+    <section id="game-ice" class="screen game-screen">
+      <div class="game-shell skin-ice" data-engine="ice">
+        <div class="stage-wrap">
+          <canvas data-canvas="ice"></canvas>
+
+          <div class="hud-top">
+            <button class="hud-btn" data-action="back" type="button" aria-label="返回">←</button>
+            <span class="grade-label" data-bind="grade"></span>
+            <span class="hud-lives" data-bind="lives"></span>
+            <span class="hud-space"></span>
+            <button class="hud-btn" data-action="mute" type="button" aria-label="静音">♪</button>
+            <button class="hud-btn" data-action="help" type="button" aria-label="操作说明">?</button>
+            <button class="hud-btn" data-action="pause" type="button" aria-label="暂停">❚❚</button>
+            <button class="hud-btn" data-action="fullscreen" type="button" aria-label="全屏">⛶</button>
+          </div>
+
+          <div id="prompt-layer"></div>
+          <div class="overlay" data-overlay="ice" hidden></div>
+
+          <div class="game-menu ice-menu" hidden>
+            <div class="im-snow"></div>
+            <button class="ibtn-lick" data-menu="lick" type="button">CLICK TO LICK</button>
+            <div class="im-foot">BAD ICE CREAM</div>
+          </div>
+
+          <div class="game-menu ice-menu" data-panel="main" hidden>
+            <div class="im-snow"></div>
+            <div class="im-title">冰 洪 淋 大 作 战</div>
+            <div class="im-btns">
+              <button class="ibtn" data-menu="start" type="button">单人游戏</button>
+              <button class="ibtn" data-menu="level" type="button">关卡选择</button>
+              <button class="ibtn" data-menu="back" type="button">返回主页</button>
+            </div>
+            <div class="im-colors" data-icerow></div>
+          </div>
+
+          <div class="game-menu ice-menu" data-panel="level" hidden>
+            <div class="im-snow"></div>
+            <div class="im-title small">SELECT LEVEL</div>
+            <div class="im-levels" data-levels></div>
+            <div class="im-btns row">
+              <button class="ibtn" data-menu="undo" type="button">返回</button>
+            </div>
+          </div>
+
+          <div class="pad pad-left">
+            <button class="tbtn" data-ctl="p1left" type="button">◀</button>
+            <button class="tbtn" data-ctl="p1right" type="button">▶</button>
+          </div>
+          <div class="pad pad-right">
+            <button class="tbtn" data-ctl="p1up" type="button">▲</button>
+            <button class="tbtn" data-ctl="p1down" type="button">▼</button>
+            <button class="tbtn wide" data-ctl="p1a" type="button">吐冰</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="vocab.js"></script>
+  <script src="shared.js"></script>
+  <script src="games.js"></script>
+  <script src="game-runner.js"></script>
+  <script src="game-badminton.js"></script>
+  <script src="game-ice.js"></script>
+  <script src="app-main.js"></script>
+</body>
+</html>

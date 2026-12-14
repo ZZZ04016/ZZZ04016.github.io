@@ -747,25 +747,25 @@ canvas{touch-action:none;display:block}
       </button>
       <button class="card c2" data-no="02" data-mode="prep">
         <div class="cnum">02 / 语法</div>
-        <div class="ctitle">拖球归位</div>
-        <div class="csub">DRAG TO PLACE</div>
+        <div class="ctitle">介词配对</div>
+        <div class="csub">PREPOSITION MATCH</div>
         <div class="cline"></div>
         <ul class="cpts">
-          <li>看中文，手指按住金球直接拖</li>
-          <li>拖到盒子上方/下方/后面那个发光圈，松手就放</li>
-          <li>放错不扣心，拖回来再放</li>
+          <li>六张卡翻两张：英文介词 ↔ 中文方位</li>
+          <li>配成一对，金球就飞到那个位置</li>
+          <li>翻错不扣心，记住位置再来</li>
         </ul>
         <div class="cgo">进入<b>→</b></div>
       </button>
       <button class="card c3" data-no="03" data-mode="sound">
         <div class="cnum">03 / 语序</div>
-        <div class="ctitle">抓句筑塔</div>
-        <div class="csub">SENTENCE FLIGHT</div>
+        <div class="ctitle">判断对错</div>
+        <div class="csub">TRUE OR FALSE</div>
         <div class="cline"></div>
         <ul class="cpts">
-          <li>三句英文写在纸牌上，在空中轻轻飘</li>
-          <li>点中语序正确的那张，纸塔叠一层</li>
-          <li>点错不扣血，飘半天也不催你</li>
+          <li>一次只出一句英文，配着中文看</li>
+          <li>对就点 ✓，错就点 ✗，判对了纸塔叠一层</li>
+          <li>判错不扣血，读两遍就懂了</li>
         </ul>
         <div class="cgo">进入<b>→</b></div>
       </button>
@@ -1832,7 +1832,7 @@ function loop(now){
 }
 
 /* ================= 启动 / 结束 ================= */
-const TITLE={fold:"折词成城",prep:"拖球归位",sound:"抓句筑塔"};
+const TITLE={fold:"折词成城",prep:"介词配对",sound:"判断对错"};
 const TIPS={fold:"每拼对一个词就折起一栋楼。城市的高度，就是你的词汇量。",
             prep:"读懂整句才选得对介词 —— 介词决定空间关系，也决定语感。",
             sound:"词序是英语的骨架 —— 先想出句子结构，再动手把塔叠起来。"};
@@ -1878,8 +1878,8 @@ function beginTurn(){
 
 function stageInfo(mode){
   return ({fold:["01","折词成城","WORD FOLD"],
-    prep:["02","拖球归位","DRAG TO PLACE"],
-    sound:["03","抓句筑塔","SENTENCE FLIGHT"]})[mode]||["00","训练场","TRAIN"];
+    prep:["02","介词配对","PREPOSITION MATCH"],
+    sound:["03","判断对错","TRUE OR FALSE"]})[mode]||["00","训练场","TRAIN"];
 }
 function nextModeOf(mode){ return mode==="fold"?"prep":(mode==="prep"?"sound":null); }
 function lvIntro(mode){
@@ -2015,8 +2015,8 @@ function showResult(){
   const sub=$("#oSub"), meta=$("#oMeta"), ww=$("#oWordsWrap"), wl=$("#oWords");
   if(sub) sub.textContent={
     fold:"WORD FOLD · 本关战报",
-    prep:"PREPOSITION DROP · 本关战报",
-    sound:"SENTENCE FLIGHT · 本关战报"
+    prep:"PREPOSITION MATCH · 本关战报",
+    sound:"TRUE OR FALSE · 本关战报"
   }[App.mode]||"本关战报";
   const used=Math.max(0,Math.round((App.matchLen||90)-(App.clock||0)));
   const meta2=[["年级",(GRADES[App.grade]||{}).label+"年级"],
@@ -6488,8 +6488,8 @@ App.raf=requestAnimationFrame(loop);
 /* 首页装饰浮动 */
 
 /* ============================================================
-   L2 拖球归位（Drag & Drop）
-   盒子架在台座上，周围三枚发光落位圈；按住金球拖过去，松手就放
+   L2 介词配对（Memory Match）
+   六张卡：英文介词 ↔ 中文方位。翻开两张配成一对，金球就飞到那个位置
    ============================================================ */
 const L2SPOT={
   "in":{x:0,y:1.9,z:0},
@@ -6499,45 +6499,58 @@ const L2SPOT={
   "in front of":{x:1.5,y:2.15,z:1.35},
   "next to":{x:2.25,y:1.85,z:0}
 };
-const L2BANK=[
-  {cn:"球在盒子里。",en:"The ball is ___ the box.",ans:"in",opts:["in","on","under"]},
-  {cn:"球在盒子上面。",en:"The ball is ___ the box.",ans:"on",opts:["on","in","under"]},
-  {cn:"球在盒子下面。",en:"The ball is ___ the box.",ans:"under",opts:["under","on","in"]},
-  {cn:"球在盒子后面。",en:"The ball is ___ the box.",ans:"behind",opts:["behind","in front of","on"]},
-  {cn:"球在盒子前面。",en:"The ball is ___ the box.",ans:"in front of",opts:["in front of","behind","under"]},
-  {cn:"球在盒子旁边。",en:"The ball is ___ the box.",ans:"next to",opts:["next to","in","on"]},
-  {cn:"猫在盒子下面。",en:"The cat is ___ the box.",ans:"under",opts:["under","on","next to"]},
-  {cn:"书包在盒子上面。",en:"The bag is ___ the box.",ans:"on",opts:["on","behind","under"]}
+const L2PAIRS=[
+  {en:"in",cn:"在里面"},
+  {en:"on",cn:"在上面"},
+  {en:"under",cn:"在下面"},
+  {en:"next to",cn:"在旁边"},
+  {en:"behind",cn:"在后面"},
+  {en:"in front of",cn:"在前面"}
 ];
-const L2={order:[],q:0,ball:null,root:null,busy:false,ans:"",t:0,drag:false,spots:[],home:new THREE.Vector3(-3.5,3.05,1.1)};
+const L2={cards:[],open:[],matched:0,busy:false,t:0,ball:null,root:null,grp:null,backTex:null};
 
-function l2LabelTex(text){
-  const label=text.toUpperCase();
-  const mc=makeCanvas(8,8).getContext("2d");
-  mc.font="800 44px system-ui,-apple-system,'PingFang SC',sans-serif";
-  const tw=Math.ceil(mc.measureText(label).width);
-  const cw=tw+64, ch=104;
+/* 通用圆角卡牌贴图 */
+function wfPlate(text,opt){
+  opt=opt||{};
+  const cw=opt.cw||640, ch=opt.ch||420;
   const c=makeCanvas(cw,ch), g=c.getContext("2d");
   g.clearRect(0,0,cw,ch);
-  const r=24,x=3,y=10,bw=cw-6,bh=ch-20;
+  const r=Math.min(cw,ch)*.12, x=8, y=8, bw=cw-16, bh=ch-16;
   g.beginPath();
   g.moveTo(x+r,y); g.lineTo(x+bw-r,y); g.quadraticCurveTo(x+bw,y,x+bw,y+r);
   g.lineTo(x+bw,y+bh-r); g.quadraticCurveTo(x+bw,y+bh,x+bw-r,y+bh);
   g.lineTo(x+r,y+bh); g.quadraticCurveTo(x,y+bh,x,y+bh-r);
   g.lineTo(x,y+r); g.quadraticCurveTo(x,y,x+r,y); g.closePath();
-  g.fillStyle="rgba(5,12,20,.86)"; g.fill();
-  g.lineWidth=3; g.strokeStyle="rgba(0,232,255,.6)"; g.stroke();
-  g.font="800 44px system-ui,-apple-system,'PingFang SC',sans-serif";
+  g.fillStyle=opt.bg||"rgba(6,14,22,.92)"; g.fill();
+  g.lineWidth=opt.lw||7; g.strokeStyle=opt.border||"rgba(0,232,255,.8)"; g.stroke();
+  let fs=opt.fs||Math.round(ch*.34);
   g.textAlign="center"; g.textBaseline="middle";
-  g.fillStyle="#eaf7ff"; g.fillText(label,cw/2,ch/2+2);
+  do{
+    g.font="800 "+fs+"px system-ui,-apple-system,'PingFang SC',sans-serif";
+    fs-=4;
+  }while(g.measureText(text).width>cw*.84&&fs>14);
+  g.shadowColor=opt.glow||"rgba(0,232,255,.7)"; g.shadowBlur=18;
+  g.fillStyle=opt.fg||"#eaf7ff";
+  g.fillText(text,cw/2,ch/2+Math.round(fs*.04));
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8;
   t.userData={aspect:cw/ch};
   return t;
 }
+function wfPlateMesh(tex,w){
+  const h=w/(tex.userData.aspect||1.6);
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false}));
+}
 
-function l2ClearSpots(){
-  L2.spots.forEach(s=>{ if(s.grp&&s.grp.parent) s.grp.parent.remove(s.grp); });
-  L2.spots=[]; Prep.pickables=[];
+function l2ClearCards(){
+  L2.cards.forEach(m=>{
+    if(m.parent) m.parent.remove(m);
+    if(m.geometry) m.geometry.dispose();
+    if(m.material){ if(m.material.map&&m.material.map!==L2.backTex) m.material.map.dispose();
+      m.material.dispose(); }
+  });
+  L2.cards=[]; L2.open=[]; Prep.pickables=[];
+  if(L2.grp){ if(L2.grp.parent) L2.grp.parent.remove(L2.grp); L2.grp=null; }
 }
 
 function initL2(){
@@ -6546,7 +6559,7 @@ function initL2(){
   showTbar(false);
   el.acts.innerHTML=""; el.acts.classList.remove("split","duel");
   el.acts.style.justifyContent="";
-  L2.t=0; L2.busy=false; L2.drag=false; L2.spots=[];
+  L2.t=0; L2.busy=false; L2.cards=[]; L2.open=[]; L2.matched=0;
 
   const g=new THREE.Group(); L2.root=g; G_prep.add(g);
   const pad=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,.2,64),
@@ -6557,255 +6570,185 @@ function initL2(){
     new THREE.MeshBasicMaterial({color:0x00e8ff,transparent:true,opacity:.32,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2; ring.position.y=.015; g.add(ring);
 
-  /* 光柱 */
   const col=new THREE.Mesh(new THREE.CylinderGeometry(.34,.06,1.5,24,1,true),
     new THREE.MeshBasicMaterial({color:0x00e8ff,transparent:true,opacity:.16,
       side:THREE.DoubleSide,depthWrite:false}));
   col.position.y=.75; g.add(col);
 
-  /* 悬浮玻璃盒 */
   const bg=new THREE.BoxGeometry(2.3,1.3,2.3);
   const box=new THREE.Mesh(bg,new THREE.MeshStandardMaterial({color:0x7fd8ff,transparent:true,
     opacity:.2,emissive:new THREE.Color(0x0a5a7a),emissiveIntensity:1.0,
     roughness:.2,metalness:.25,depthWrite:false}));
   box.position.set(0,1.9,0); g.add(box);
   const be=edgeLine(bg,0x6fe6ff,1.15); be.position.set(0,1.9,0); g.add(be);
-  const bot=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.3),
-    new THREE.MeshBasicMaterial({color:0x00e8ff,transparent:true,opacity:.08,side:THREE.DoubleSide}));
-  bot.rotation.x=-Math.PI/2; bot.position.y=1.255; g.add(bot);
 
-  /* 金球 */
   const ball=new THREE.Mesh(new THREE.SphereGeometry(.38,32,24),neonMat(0xfcee0a,1.6));
-  ball.position.copy(L2.home); g.add(ball); L2.ball=ball;
-  const halo=new THREE.Mesh(new THREE.RingGeometry(.46,.56,36),
-    new THREE.MeshBasicMaterial({color:0xfcee0a,transparent:true,opacity:.5,
-      side:THREE.DoubleSide,depthWrite:false}));
-  halo.rotation.x=-Math.PI/2; halo.position.y=-.44; ball.add(halo);
+  ball.position.set(0,3.5,0); ball.visible=false; g.add(ball); L2.ball=ball;
 
-  L2.order=[...L2BANK].sort(()=>Math.random()-.5); L2.q=0;
-  nextL2();
+  L2.backTex=wfPlate("?",{cw:420,ch:420,fs:250,border:"rgba(0,232,255,.55)"});
+  startL2Round();
 }
 
-function nextL2(){
-  if(L2.q>=L2.order.length){ L2.order=[...L2BANK].sort(()=>Math.random()-.5); L2.q=0; }
-  const it=L2.order[L2.q];
-  const asp0=camera.aspect||1.6;
-  const compact=asp0<1.2||window.innerHeight<470;
-  if(compact){
-    if(asp0<1.2) L2.home.set(0,3.75,1.35);
-    else L2.home.set(-2.5,.85,2.1);
-  } else L2.home.set(-3.5,3.05,1.1);
-  L2.ans=it.ans; L2.busy=false; L2.drag=false;
-  l2ClearSpots();
-  const b=L2.ball;
-  if(b){ b.position.copy(L2.home); b.scale.setScalar(1); }
-  setPrompt(it.cn,"按住金球拖到正确的位置，松手就放",it.en.replace("___","______"),null,null);
-  el.time.textContent=L2.q+"/"+L2BANK.length;
-  el.acts.innerHTML="";
-
-  it.opts.forEach((key,oi)=>{
-    const rp=L2SPOT[key]||{x:0,y:1.9,z:0};
-    const p=compact?new THREE.Vector3((oi-1)*1.05,.8,2.1)
-                   :new THREE.Vector3(rp.x,rp.y,rp.z);
-    const grp=new THREE.Group(); grp.position.copy(p);
-    if(!compact){
-      const dRef=camera.position.distanceTo(new THREE.Vector3(0,1.9,0));
-      grp.scale.setScalar(camera.position.distanceTo(p)/dRef);
-    }
-    L2.root.add(grp);
-    const rr=new THREE.Mesh(new THREE.RingGeometry(compact?.3:.36,compact?.42:.5,48),
-      new THREE.MeshBasicMaterial({color:0x00e8ff,transparent:true,opacity:.62,
-        side:THREE.DoubleSide,depthWrite:false}));
-    grp.add(rr);
-    const dot=new THREE.Mesh(new THREE.CircleGeometry(.11,24),
-      new THREE.MeshBasicMaterial({color:0x00e8ff,transparent:true,opacity:.4,
-        side:THREE.DoubleSide,depthWrite:false}));
-    dot.position.z=.005; grp.add(dot);
-    const ltx=l2LabelTex(key), lh=compact?.44:.36, lw=lh*(ltx.userData.aspect||4);
-    const lb=new THREE.Mesh(new THREE.PlaneGeometry(lw,lh),
-      new THREE.MeshBasicMaterial({map:ltx,transparent:true,depthWrite:false}));
-    if(compact) lb.position.set(0,.66,.01);
-    else{
-      const side=rp.x<-.2?-1:1;
-      lb.position.set(side*(.52+lw*.5),0,.01);
-    }
-    grp.add(lb);
-    grp.userData.click=()=>l2Drop(key);
-    L2.spots.push({key,grp,ring:rr,dot,label:lb,pos:p.clone(),real:L2SPOT[key],baseLy:lb.position.y});
-    Prep.pickables.push(grp);
+function startL2Round(){
+  l2ClearCards();
+  L2.busy=false;
+  if(L2.ball) L2.ball.visible=false;
+  const pick=[...L2PAIRS].sort(()=>Math.random()-.5).slice(0,3);
+  const items=[];
+  pick.forEach(p=>{
+    items.push({pair:p.en,kind:"en",text:p.en.toUpperCase()});
+    items.push({pair:p.en,kind:"cn",text:p.cn});
   });
+  items.sort(()=>Math.random()-.5);
+
+  const cam=camera, asp=cam.aspect||1.6, dist=6.2;
+  const hh=Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*dist, hw=hh*asp;
+  const dir=new THREE.Vector3(0,1.4,-.2).sub(cam.position).normalize();
+  const grp=new THREE.Group();
+  grp.position.copy(cam.position.clone().add(dir.multiplyScalar(dist)));
+  grp.quaternion.copy(cam.quaternion);
+  G_prep.add(grp); L2.grp=grp;
+
+  const narrow=asp<0.95;
+  const cols=narrow?2:3, rows=narrow?3:2;
+  const w=narrow?Math.min(hw*.82,1.5):Math.min(hw*.30,1.78);
+  const gapX=w*1.16, gapY=(w/1.52)*1.22;
+  const centerY=narrow?-1.15:-1.20;
+
+  items.forEach((it,i)=>{
+    const col=i%cols, row=(i/cols)|0;
+    const tex=wfPlate(it.text,{cw:640,ch:420,fs:Math.round(640*(it.kind==="cn"?.42:.34))});
+    const mesh=wfPlateMesh(tex,w);
+    mesh.material.map=L2.backTex; mesh.material.needsUpdate=true;
+    mesh.userData={pair:it.pair,kind:it.kind,face:false,front:tex,
+      baseX:(col-(cols-1)/2)*gapX,
+      baseY:centerY+((rows-1)/2-row)*gapY};
+    mesh.position.set(mesh.userData.baseX,mesh.userData.baseY,0);
+    mesh.userData.click=()=>l2Flip(mesh);
+    grp.add(mesh);
+    L2.cards.push(mesh);
+    Prep.pickables.push(mesh);
+  });
+  setPrompt("介词配对","翻开两张 · 把英文介词和它的中文配成一对","",null,null);
+  el.time.textContent=L2.matched+"对";
 }
 
-function l2Drop(key){
-  if(L2.busy||L2.drag) return;
-  const s=L2.spots.find(x=>x.key===key);
-  if(!s||!L2.ball) return;
-  L2.ball.position.copy(s.pos);
-  l2Judge(key);
-}
+function l2Flip(mesh){
+  if(L2.busy||mesh.userData.face||!mesh.visible) return;
+  mesh.userData.face=true;
+  mesh.material.map=mesh.userData.front;
+  mesh.material.needsUpdate=true;
+  beep(720,.06,"square",.04);
+  mesh.scale.setScalar(1.06);
+  setTimeout(()=>{ if(mesh.parent) mesh.scale.setScalar(1); },140);
+  L2.open.push(mesh);
+  if(L2.open.length<2) return;
 
-function l2Judge(key){
-  if(L2.busy) return;
-  const s=L2.spots.find(x=>x.key===key);
-  if(key!==L2.ans){
-    beep(170,.16,"sawtooth",.05);
-    toast("这个位置不对 · 看中文再拖一次",true);
-    if(s){
-      s.ring.material.color.setHex(0xff2e88);
-      s.label.material.color.setHex(0xff8fbd);
-      setTimeout(()=>{
-        s.ring.material.color.setHex(0x00e8ff);
-        s.label.material.color.setHex(0xffffff);
-      },620);
-    }
-    L2.busy=true;
-    const b=L2.ball;
-    if(b) tweenTo(b.position,{x:L2.home.x,y:L2.home.y,z:L2.home.z},.42,0,easeOutCubic);
-    setTimeout(()=>{ L2.busy=false; },430);
-    return;
-  }
+  const [a,b]=L2.open;
   L2.busy=true;
-  beep(1046,.14,"triangle",.06); addScore(80); toast("✓ "+key.toUpperCase());
-  const real=L2SPOT[key]||{x:0,y:1.7,z:0};
-  tweenTo(L2.ball.position,{x:real.x,y:real.y,z:real.z},.52,0,easeOutCubic,()=>fxBurst());
-  if(s){
-    s.ring.material.color.setHex(0x9dff6a); s.ring.material.opacity=.95;
-    s.dot.material.color.setHex(0x9dff6a);
+  if(a.userData.pair===b.userData.pair&&a.userData.kind!==b.userData.kind){
+    setTimeout(()=>{
+      [a,b].forEach(m=>{ m.visible=false; });
+      addScore(70); fxBurst(); beep(1046,.14,"triangle",.06);
+      toast("✓ "+a.userData.pair.toUpperCase());
+      const pos=L2SPOT[a.userData.pair];
+      const ball=L2.ball;
+      if(ball){
+        ball.visible=true; ball.position.set(0,3.6,0);
+        if(pos) tweenTo(ball.position,{x:pos.x,y:pos.y,z:pos.z},.55,0,easeOutCubic);
+      }
+      L2.matched++; L2.open=[]; L2.busy=false;
+      el.time.textContent=L2.matched+"对";
+      if(L2.matched%3===0) setTimeout(()=>{ if(App.mode==="prep") startL2Round(); },1000);
+    },300);
+  }else{
+    setTimeout(()=>{
+      [a,b].forEach(m=>{
+        m.userData.face=false;
+        m.material.map=L2.backTex; m.material.needsUpdate=true;
+      });
+      toast("不是一对 · 再翻两张",true);
+      L2.open=[]; L2.busy=false;
+    },760);
   }
-  L2.q++;
-  setTimeout(()=>{ if(App.mode!=="prep") return; nextL2(); },1020);
 }
-
-/* 拖拽：按下球 → 沿过原点的屏幕平面移动 → 松手判最近落位圈 */
-const L2RAY=new THREE.Raycaster(), L2NDC=new THREE.Vector2();
-const L2PLANE=new THREE.Plane(new THREE.Vector3(0,0,1),0);
-function l2WorldAt(cx,cy){
-  const r=canvas.getBoundingClientRect();
-  L2NDC.x=((cx-r.left)/r.width)*2-1;
-  L2NDC.y=-((cy-r.top)/r.height)*2+1;
-  L2RAY.setFromCamera(L2NDC,camera);
-  const p=new THREE.Vector3();
-  return L2RAY.ray.intersectPlane(L2PLANE,p)?p:null;
-}
-function l2ScreenOf(v3){
-  const r=canvas.getBoundingClientRect();
-  const p=v3.clone().project(camera);
-  return {x:(p.x*.5+.5)*r.width+r.left, y:(-p.y*.5+.5)*r.height+r.top};
-}
-canvas.addEventListener("pointerdown",e=>{
-  if(App.mode!=="prep"||!L2.ball||L2.busy||L2.drag) return;
-  const s=l2ScreenOf(L2.ball.position);
-  const rad=Math.max(58,canvas.clientHeight*.13);
-  if(Math.hypot(e.clientX-s.x,e.clientY-s.y)<rad) L2.drag=true;
-});
-window.addEventListener("pointermove",e=>{
-  if(!L2.drag||!L2.ball) return;
-  const p=l2WorldAt(e.clientX,e.clientY); if(!p) return;
-  L2.ball.position.set(THREE.MathUtils.clamp(p.x,-4.2,4.2),
-                       THREE.MathUtils.clamp(p.y,.5,4.2),0);
-});
-window.addEventListener("pointerup",()=>{
-  if(!L2.drag) return;
-  L2.drag=false;
-  const b=L2.ball; if(!b||L2.busy) return;
-  let best=null,bd=1e9;
-  L2.spots.forEach(s=>{
-    const a=l2ScreenOf(b.position), c=l2ScreenOf(s.pos);
-    const d=Math.hypot(a.x-c.x,a.y-c.y);
-    if(d<bd){ bd=d; best=s; }
-  });
-  const tol=Math.max(90,canvas.clientHeight*.2);
-  if(best&&bd<tol){ b.position.copy(best.pos); l2Judge(best.key); }
-  else{
-    L2.busy=true;
-    tweenTo(b.position,{x:L2.home.x,y:L2.home.y,z:L2.home.z},.4,0,easeOutCubic);
-    setTimeout(()=>{ L2.busy=false; },420);
-    toast("放进发光圈里才算 · 再拖一次",true);
-  }
-});
-window.addEventListener("pointercancel",()=>{
-  if(!L2.drag) return;
-  L2.drag=false;
-  if(L2.ball) L2.ball.position.copy(L2.home);
-});
 
 function updateL2(dt){
   L2.t=(L2.t||0)+dt;
-  const b=L2.ball; if(!b) return;
-  if(!L2.drag&&!L2.busy){
-    b.rotation.y+=dt*.6;
-    b.position.y=L2.home.y+Math.sin(L2.t*1.9)*.07;
-  }
-  L2.spots.forEach((s,i)=>{
-    const k=1+Math.sin(L2.t*2.1+i*1.2)*.055;
-    s.ring.scale.setScalar(k);
-    s.label.position.y=(s.baseLy||0)+Math.sin(L2.t*1.5+i)*.03;
+  L2.cards.forEach((m,i)=>{
+    if(m.userData.face) return;
+    m.position.y=(m.userData.baseY||0)+Math.sin(L2.t*1.2+i*.8)*.035;
+    m.rotation.y=Math.sin(L2.t*.7+i*1.3)*.05;
   });
 }
 
 /* ============================================================
-   L3 抓句筑塔（Catch the sentence）
-   三句英文写在悬浮纸牌上，在空中轻飘；点中语序正确的那张，纸塔叠一层
+   L3 判断对错（True or False）
+   一次只出一句英文，配中文；点 ✓ 或 ✗，判断语序对不对
    ============================================================ */
 const L3BANK=[
-  {cn:"我踢足球。",ans:"I play football",bad:["play I football","I football play"]},
-  {cn:"她是我姐姐。",ans:"She is my sister",bad:["is She sister my","She my is sister"]},
-  {cn:"他喜欢苹果。",ans:"He likes apples",bad:["likes He apples","He apples likes"]},
-  {cn:"这是我的书包。",ans:"This is my bag",bad:["is This bag my","This my is bag"]},
-  {cn:"他们在家。",ans:"They are at home",bad:["are They home at","They home are at"]},
-  {cn:"猫很可爱。",ans:"The cat is cute",bad:["cat The cute is","The is cat cute"]},
-  {cn:"我会游泳。",ans:"I can swim",bad:["can I swim","I swim can"]},
-  {cn:"我们读书。",ans:"We read books",bad:["read We books","We books read"]}
+  {cn:"我踢足球。",en:"I play football",ok:true},
+  {cn:"我踢足球。",en:"I football play",ok:false},
+  {cn:"她是我姐姐。",en:"She is my sister",ok:true},
+  {cn:"她是我姐姐。",en:"She my is sister",ok:false},
+  {cn:"他喜欢苹果。",en:"He likes apples",ok:true},
+  {cn:"他喜欢苹果。",en:"He apples likes",ok:false},
+  {cn:"这是我的书包。",en:"This is my bag",ok:true},
+  {cn:"这是我的书包。",en:"This my is bag",ok:false},
+  {cn:"他们在家。",en:"They are at home",ok:true},
+  {cn:"他们在家。",en:"They home are at",ok:false},
+  {cn:"猫很可爱。",en:"The cat is cute",ok:true},
+  {cn:"猫很可爱。",en:"The is cat cute",ok:false},
+  {cn:"我会游泳。",en:"I can swim",ok:true},
+  {cn:"我会游泳。",en:"I swim can",ok:false},
+  {cn:"我们读书。",en:"We read books",ok:true},
+  {cn:"我们读书。",en:"We books read",ok:false}
 ];
-const L3={order:[],q:0,busy:false,tower:null,layer:0,t:0,ans:"",cards:[],grp:null};
+const L3={order:[],q:0,busy:false,tower:null,layer:0,t:0,grp:null,card:null,it:null,shake:0};
 
-function l3CardMesh(text,w){
-  const h=w*.24, cw=1024, ch=Math.round(cw*(h/w));
+function l3GlyphTex(isYes){
+  const cw=320, ch=320;
   const c=makeCanvas(cw,ch), g=c.getContext("2d");
   g.clearRect(0,0,cw,ch);
-  const r=ch*.24, x=8,y=8,bw=cw-16,bh=ch-16;
-  g.beginPath();
-  g.moveTo(x+r,y); g.lineTo(x+bw-r,y); g.quadraticCurveTo(x+bw,y,x+bw,y+r);
-  g.lineTo(x+bw,y+bh-r); g.quadraticCurveTo(x+bw,y+bh,x+bw-r,y+bh);
-  g.lineTo(x+r,y+bh); g.quadraticCurveTo(x,y+bh,x,y+bh-r);
-  g.lineTo(x,y+r); g.quadraticCurveTo(x,y,x+r,y); g.closePath();
-  g.fillStyle="rgba(6,14,22,.9)"; g.fill();
-  g.lineWidth=6; g.strokeStyle="rgba(0,232,255,.8)"; g.stroke();
-  let fs=ch*.46;
-  g.textAlign="center"; g.textBaseline="middle";
-  do{
-    g.font="800 "+fs+"px system-ui,-apple-system,'PingFang SC',sans-serif";
-    fs-=4;
-  }while(g.measureText(text).width>cw*.88&&fs>16);
-  g.shadowColor="rgba(0,232,255,.75)"; g.shadowBlur=16;
-  g.fillStyle="#eaf7ff"; g.fillText(text,cw/2,ch/2+2);
-  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
-  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),
-    new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false}));
+  const col=isYes?"#9dff6a":"#ff3b6b";
+  g.beginPath(); g.arc(160,160,142,0,Math.PI*2);
+  g.fillStyle=isYes?"rgba(24,44,20,.9)":"rgba(46,14,26,.9)"; g.fill();
+  g.lineWidth=10; g.strokeStyle=col; g.stroke();
+  g.strokeStyle=col; g.lineWidth=26; g.lineCap="round"; g.lineJoin="round";
+  g.shadowColor=col; g.shadowBlur=26;
+  if(isYes){
+    g.beginPath(); g.moveTo(96,168); g.lineTo(146,220); g.lineTo(232,110); g.stroke();
+  }else{
+    g.beginPath(); g.moveTo(112,112); g.lineTo(208,208);
+    g.moveTo(208,112); g.lineTo(112,208); g.stroke();
+  }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8;
+  t.userData={aspect:1};
+  return t;
 }
 
-function l3ClearCards(){
-  L3.cards.forEach(c=>{
-    if(c.parent) c.parent.remove(c);
-    if(c.geometry) c.geometry.dispose();
-    if(c.material){ if(c.material.map) c.material.map.dispose(); c.material.dispose(); }
-  });
-  L3.cards=[]; Snd.pickables=[];
+function l3ClearStage(){
+  if(L3.card){
+    if(L3.card.parent) L3.card.parent.remove(L3.card);
+    if(L3.card.geometry) L3.card.geometry.dispose();
+    if(L3.card.material){ if(L3.card.material.map) L3.card.material.map.dispose(); L3.card.material.dispose(); }
+    L3.card=null;
+  }
   if(L3.grp){ if(L3.grp.parent) L3.grp.parent.remove(L3.grp); L3.grp=null; }
+  Snd.pickables=[];
 }
 
 function initL3(){
   buildCraneWorld();
   Crane.mode="solo";
-  const t={x:-2.95,w:2.7};
+  const t={x:-3.55,w:2.7};
   t.g=new THREE.Group(); t.g.position.x=t.x; G_sound.add(t.g);
   buildTowerBase(t);
-  L3.tower=t; L3.layer=0; L3.t=0; L3.busy=false; L3.cards=[];
+  L3.tower=t; L3.layer=0; L3.t=0; L3.busy=false; L3.shake=0;
   L3.craneY=t.crane?t.crane.position.y:1.3;
   showTbar(false);
   el.acts.innerHTML=""; el.acts.classList.remove("split","duel");
   el.acts.style.justifyContent="";
-  Snd.pickables=[];
   L3.order=[...L3BANK].sort(()=>Math.random()-.5); L3.q=0;
   nextL3();
 }
@@ -6813,63 +6756,60 @@ function initL3(){
 function nextL3(){
   if(L3.q>=L3.order.length){ L3.order=[...L3BANK].sort(()=>Math.random()-.5); L3.q=0; }
   const it=L3.order[L3.q];
-  L3.ans=it.ans; L3.busy=false;
-  l3ClearCards();
-  const opts=[it.ans,...it.bad].sort(()=>Math.random()-.5);
-  setPrompt(it.cn,"点中语序正确的那句 · 纸牌在空中飘，直接点它","",null,null);
-  el.time.textContent=L3.q+"/"+L3BANK.length;
+  L3.it=it; L3.busy=false; L3.shake=0;
+  l3ClearStage();
 
-  const cam=camera;
-  const asp=cam.aspect||1.6;
-  const dist=6.4;
-  const hh=Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*dist;
-  const hw=hh*asp;
+  const cam=camera, asp=cam.aspect||1.6, dist=6.2;
+  const hh=Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*dist, hw=hh*asp;
   const dir=new THREE.Vector3(0,1.45,-.5).sub(cam.position).normalize();
   const grp=new THREE.Group();
   grp.position.copy(cam.position.clone().add(dir.multiplyScalar(dist)));
   grp.quaternion.copy(cam.quaternion);
   G_sound.add(grp); L3.grp=grp;
 
-  const w=Math.min(hw*1.18,4.0);
-  const chh=w*.24;
-  const gap=Math.min(Math.max(chh*1.16,hh*.42),1.28);
-  const offY=-.46;
-  opts.forEach((sent,i)=>{
-    const mesh=l3CardMesh(sent,w);
-    mesh.userData.sent=sent;
-    mesh.userData.baseY=offY+(1-i)*gap;
-    mesh.userData.baseX=hw*.17;
-    mesh.userData.shake=0;
-    mesh.userData.fly=false;
-    mesh.position.set(hw*.17,offY+(1-i)*gap,0);
-    mesh.userData.click=()=>pickL3(sent);
-    grp.add(mesh);
-    L3.cards.push(mesh);
-    Snd.pickables.push(mesh);
+  const narrow=asp<0.95;
+  const w=narrow?Math.min(hw*1.72,4.3):Math.min(hw*1.24,4.3);
+  const tex=wfPlate(it.en,{cw:1024,ch:300,fs:112});
+  const card=wfPlateMesh(tex,w);
+  const cy=narrow?hh*.30:hh*.24;
+  card.position.set(0,cy,0); card.userData.baseY=cy;
+  grp.add(card); L3.card=card;
+
+  const r=narrow?Math.max(hh*.135,.42):Math.min(hw*.125,.58);
+  [[true,-1],[false,1]].forEach(([isYes,side])=>{
+    const tex2=l3GlyphTex(isYes);
+    const disc=new THREE.Mesh(new THREE.PlaneGeometry(r*2,r*2),
+      new THREE.MeshBasicMaterial({map:tex2,transparent:true,depthWrite:false,toneMapped:false}));
+    disc.position.set(side*hw*(narrow?.52:.46),-hh*(narrow?.62:.52),0);
+    disc.userData.click=()=>l3Answer(isYes);
+    grp.add(disc); Snd.pickables.push(disc);
   });
+
+  setPrompt(it.cn,"读这句英文 · 对就点 ✓，错就点 ✗","",null,null);
+  el.time.textContent=L3.q+"句";
 }
 
-function pickL3(sent){
+function l3Answer(v){
   if(L3.busy) return;
-  const card=L3.cards.find(c=>c.userData.sent===sent)||null;
-  if(sent!==L3.ans){
+  const it=L3.it; if(!it) return;
+  if(v!==it.ok){
     beep(170,.16,"sawtooth",.05);
-    toast("语序不对 · 再对比一下",true);
-    if(card) card.userData.shake=.5;
+    toast(it.ok?"这句是对的 · 再读一遍":"这句语序不对 · 再看看",true);
+    L3.shake=.5;
     return;
   }
   L3.busy=true;
-  beep(1046,.14,"triangle",.06); addScore(90); toast("✓ 语序正确");
-  if(card){
-    card.userData.fly=true;
-    tweenTo(card.scale,{x:1.28,y:1.28,z:1.28},.26,0,easeOutCubic,()=>{
-      if(card.material) card.material.opacity=0;
-      card.visible=false;
+  beep(1046,.14,"triangle",.06); addScore(90);
+  toast(it.ok?"✓ 对的 · 语序没问题":"✓ 抓到错句了");
+  if(L3.card){
+    tweenTo(L3.card.scale,{x:1.16,y:1.16,z:1.16},.2,0,easeOutCubic,()=>{
+      if(L3.card) L3.card.material.opacity=0;
+      if(L3.card) L3.card.visible=false;
     });
   }
   L3.q++;
-  setTimeout(()=>{ if(App.mode!=="sound") return; l3Stack(); },240);
-  setTimeout(()=>{ if(App.mode!=="sound") return; nextL3(); },1180);
+  setTimeout(()=>{ if(App.mode!=="sound") return; l3Stack(); },220);
+  setTimeout(()=>{ if(App.mode!=="sound") return; nextL3(); },1150);
 }
 
 function l3Stack(){
@@ -6909,23 +6849,20 @@ function l3Finish(){
 
 function updateL3(dt){
   L3.t=(L3.t||0)+dt;
-  L3.cards.forEach((c,i)=>{
-    if(c.userData.shake>0){
-      c.userData.shake-=dt;
-      c.rotation.z=Math.sin((.5-c.userData.shake)*42)*.06;
-      if(c.userData.shake<=0) c.rotation.z=0;
+  if(L3.card){
+    if(L3.shake>0){
+      L3.shake-=dt;
+      L3.card.rotation.z=Math.sin((.5-L3.shake)*44)*.06;
+      if(L3.shake<=0) L3.card.rotation.z=0;
     }
-    if(!c.userData.fly){
-      c.position.x=(c.userData.baseX||0)+Math.sin(L3.t*.62+i*2.1)*.1;
-      c.position.y=(c.userData.baseY||0)+Math.sin(L3.t*1.05+i)*.045;
-    }
-  });
+    L3.card.position.y=(L3.card.userData.baseY||L3.card.position.y)+Math.sin(L3.t*1.1)*.04;
+  }
   const t=L3.tower; if(!t||!t.crane) return;
   t.crane.position.x=Math.sin(L3.t*.8)*.18;
   t.crane.rotation.z=Math.sin(L3.t*.8)*-.07;
 }
 
-window.__wf={THREE,completeWord,nextWord,G_fold,G_hub,G_prep,gTex,ground,App,Fold,THEMES,addLandmark,fxBurst,fxLevelUp,fxEdge,fillWorld,spawnNeighbor,pixelFacade,applyThemeEnv,buildFoldStage,spawnFiller,evolveWorld,pickPiece,Prep,Snd,Listen,Duel,Crane,initCrane,nextCraneRound,cranePick,camera,G_rig,applyFoldTravel,startGame,backHub,speak,listenRelay,listenAct,listenNext:nextCmd,foldPick:foldDuelPick,L2,L3,initL2,initL3,nextL2,nextL3,l2Drop,l2Judge,pickL3,L3BANK,L2BANK,
+window.__wf={THREE,completeWord,nextWord,G_fold,G_hub,G_prep,gTex,ground,App,Fold,THEMES,addLandmark,fxBurst,fxLevelUp,fxEdge,fillWorld,spawnNeighbor,pixelFacade,applyThemeEnv,buildFoldStage,spawnFiller,evolveWorld,pickPiece,Prep,Snd,Listen,Duel,Crane,initCrane,nextCraneRound,cranePick,camera,G_rig,applyFoldTravel,startGame,backHub,speak,listenRelay,listenAct,listenNext:nextCmd,foldPick:foldDuelPick,L2,L3,initL2,initL3,nextL3,l2Flip,l3Answer,L3BANK,L2PAIRS,startL2Round,
   cam:camera, tap:tile=>tapTile(tile), tapSound:t=>tapSoundTile(t), moveLane, endTurn, beginTurn,
   fast:(n)=>{for(let i=0;i<(n||60);i++) updateAnims(.033);},
   fxFloat, fxShards, fxHurt, fxCombo, addScore, hurt,

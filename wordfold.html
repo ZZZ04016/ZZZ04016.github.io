@@ -725,9 +725,9 @@ canvas{touch-action:none;display:block}
         <div class="csub">PREPOSITION GATE</div>
         <div class="cline"></div>
         <ul class="cpts">
-          <li>屏幕给出英文挖空句，三扇门各写一个介词</li>
-          <li>读懂句子，跑进正确的那扇门</li>
-          <li>跑错撞门扣心，答对门碎裂加分</li>
+          <li>两扇门二选一，跑到门前会停下来</li>
+          <li>选错不扣心，可以再看一遍再选</li>
+          <li>选对门碎成光点，换下一题</li>
         </ul>
         <div class="cgo">进入<b>→</b></div>
       </button>
@@ -737,9 +737,9 @@ canvas{touch-action:none;display:block}
         <div class="csub">WORD CRANE</div>
         <div class="cline"></div>
         <ul class="cpts">
-          <li>塔前浮着打乱的单词，按语序逐个点上去</li>
-          <li>拼对一个词，纸塔就叠高一层</li>
-          <li>拼完整句，纸鹤从塔顶起飞带走这层楼</li>
+          <li>只出 3~4 个词的短句，一眼能读完</li>
+          <li>第一个词已经替你放好，接着点就行</li>
+          <li>点错不扣血，顺序错了重来一次</li>
         </ul>
         <div class="cgo">进入<b>→</b></div>
       </button>
@@ -4682,8 +4682,8 @@ function buildPrepActs(){
       el.acts.appendChild(b);
       return b;
     };
-    mk("◀","LEFT LANE","c",-1);
-    mk("▶","RIGHT LANE","m",1);
+    mk("◀ 左门","LEFT GATE","c",-1);
+    mk("右门 ▶","RIGHT GATE","m",1);
     return;
   }
   /* coop：左组 P1，右组 P2 */
@@ -4714,11 +4714,22 @@ function moveLane(dir,who){
     if(n===Prep.lane2) return;
     Prep.lane2=n;
   }else{
-    const n=Math.max(0,Math.min(2,Prep.lane+dir));
-    if(n===Prep.lane) return;
+    const n=Prep.duo?(dir<0?0:2):Math.max(0,Math.min(2,Prep.lane+dir));
+    if(n===Prep.lane){ prepCommit(); return; }
     Prep.lane=n;
   }
   beep(520,.06,"square",.04);
+  prepCommit();
+}
+
+/* 单人：门已停稳时，按下左右门即判断 */
+function prepCommit(){
+  if(App.mode!=="prep") return;
+  if(App.two||App.coop) return;
+  const s=Prep.set;
+  if(!s||s.judged) return;
+  if(s.z<-1.4) return;          /* 门还在路上，先不判 */
+  resolveSet();
 }
 
 function wordPlateTex(word,color){
@@ -4757,14 +4768,17 @@ function spawnSet(){
     Prep.queue=[...SENT].sort(()=>Math.random()-.5);
   }
   const item=Prep.queue.pop();
-  const opts=[item.ans,...item.wrong].sort(()=>Math.random()-.5);
+  /* 单人：只留两个门（正确 + 一个干扰），二选一；双人/合作仍三选一 */
+  const duo=(!App.two&&!App.coop);
+  const opts=(duo?[item.ans,item.wrong[0]]:[item.ans,...item.wrong]).sort(()=>Math.random()-.5);
   const ansIdx=opts.indexOf(item.ans);
+  Prep.duo=duo;
 
   const g=new THREE.Group();
   const doors=[];
   opts.forEach((w,i)=>{
     const d=new THREE.Group();
-    const x=Prep.lanes[i];
+    const x=duo?Prep.lanes[i===0?0:2]:Prep.lanes[i];
     const col=(App.two&&App.turn===2)?0xff2e88:0x00e8ff;
     [-1.18,1.18].forEach(dx=>{
       const p=new THREE.Mesh(new THREE.BoxGeometry(.19,3.1,.19),neonMat(col,2.0));
@@ -4802,7 +4816,7 @@ function spawnSet(){
       (parts[0]||"").trim()+"  ______",null,null,
       "______  "+(parts[1]||"").trim());
   }else{
-    setPrompt(item.cn,"第 "+(Prep.q+1)+" 题 · 选出正确的介词",item.en.replace("___","______"),null,null);
+    setPrompt(item.cn,"第 "+(Prep.q+1)+" 题 · 门会停下来，点左门或右门",item.en.replace("___","______"),null,null);
   }
   el.time.textContent=(Prep.q)+"/"+Prep.per;
 }
@@ -4866,9 +4880,19 @@ function resolveSet(){
   if(!s||s.judged) return;
   if(App.coop) return resolveCoop(s);
   if(App.two) return resolveDuel(s);
-  s.judged=true;
-  Prep.q++;
   const ok=(Prep.lane===s.ansIdx);
+  if(!ok){
+    Prep.tries=(Prep.tries||0)+1;
+    beep(150,.2,"sawtooth",.07);
+    shakeDoor(s.doors[Prep.lane]||s.doors[s.ansIdx]);
+    if(Prep.tries<2){
+      toast("再试一次 · 另一扇门",true);
+      return;                      /* 不扣心、不换题，给第二次机会 */
+    }
+    toast("✗ 答案是 "+s.ans.toUpperCase(),true);
+  }
+  s.judged=true;
+  Prep.q++; Prep.tries=0;
   if(ok){
     Prep.ok++;
     addScore(70+Prep.level*12);
@@ -4878,11 +4902,10 @@ function resolveSet(){
     s.doors.forEach((d,i)=>{ if(i!==Prep.lane) fadeDoor(d); });
     toast("✓ "+s.ans.toUpperCase());
   }else{
+    /* 第二次也选错：直接开门给答案，不扣心 */
     beep(150,.22,"sawtooth",.07);
-    shakeDoor(s.doors[Prep.lane]||s.doors[s.ansIdx]);
-    s.doors.forEach((d,i)=>{ if(i!==Prep.lane) fadeDoor(d); });
-    toast("✗ 应是 "+s.ans.toUpperCase(),true);
-    hurt();
+    if(s.doors[s.ansIdx]) shatterDoor(s.doors[s.ansIdx]);
+    s.doors.forEach((d,i)=>{ if(i!==s.ansIdx) fadeDoor(d); });
   }
   const full=s.en.replace("___",s.ans.toUpperCase());
   setPrompt(s.cn,(ok?"✓ 正确":"✗ 正确答案")+" · "+Prep.q+"/"+Prep.per,full,null,null);
@@ -4971,9 +4994,11 @@ function updatePrep(dt){
 
   const s=Prep.set;
   if(s){
-    s.z+=Prep.spd*dt;
+    /* 单人：门滑到面前就停住，等玩家点左/右门；判完再放行 */
+    const stopZ=(Prep.duo&&!s.judged)?-0.9:1e9;
+    s.z=Math.min(stopZ,s.z+Prep.spd*dt);
     s.g.position.z=s.z;
-    if(!s.judged && s.z>-1.2) resolveSet();
+    if(!Prep.duo && !s.judged && s.z>-1.2) resolveSet();
     if(s.z>9 && s.g.parent){ s.doors.forEach(killDoor); Prep.set=null; }
   }
 
@@ -5008,6 +5033,45 @@ function dataHint(d){ return d.cn; }
    塔前浮着打乱的单词，按语序一个个点上去，纸塔就一层层长高；
    拼完整句，纸鹤从塔顶起飞，把这层楼留在世界最高处。
    ============================================================ */
+const QS3S={
+  g7:[
+    ["我踢足球。","I play football"],
+    ["她是我姐姐。","She is my sister"],
+    ["他喜欢苹果。","He likes apples"],
+    ["这是我的书包。","This is my bag"],
+    ["我会游泳。","I can swim"],
+    ["我们下午读书。","We read books"],
+    ["他们在家。","They are at home"],
+    ["太阳很大。","The sun is big"],
+    ["猫很可爱。","The cat is cute"],
+    ["我有一支笔。","I have a pen"]
+  ],
+  g8:[
+    ["他很友好。","He is very kind"],
+    ["我们参观博物馆。","We visited a museum"],
+    ["她每天读书。","She reads every day"],
+    ["我们下周去露营。","We will go camping"],
+    ["这比那容易。","This is easier"],
+    ["请把灯关掉。","Turn off the light"],
+    ["我住在这里。","I live here"],
+    ["他跑得很快。","He runs very fast"],
+    ["他们很开心。","They are happy"],
+    ["我喜欢这首歌。","I like this song"]
+  ],
+  g9:[
+    ["我想去那里。","I want to go"],
+    ["他太累了。","He is too tired"],
+    ["我们保护环境。","We protect the environment"],
+    ["她喜欢读书。","She likes reading"],
+    ["我很想你。","I miss you"],
+    ["你一定能行。","You can do it"],
+    ["这座桥很旧。","This bridge is old"],
+    ["我知道答案。","I know the answer"],
+    ["他每天学习。","He studies every day"],
+    ["我们一起去。","We go together"]
+  ]
+};
+
 const QS3={
   g7:[
     ["我在学校踢足球。","I play football at school"],
@@ -5351,14 +5415,11 @@ function craneSpeak(){
 
 /* ---------- 出题 ---------- */
 function pickCraneSent(){
-  const bank=QS3[App.grade]||QS3.g7;
+  /* 轻松模式：只从 3~4 词的短句库里出题 */
+  const bank=QS3S[App.grade]||QS3S.g7;
   let pool=bank.filter(s=>!Crane.used.has(s[1]));
   if(!pool.length){ Crane.used.clear(); pool=bank.slice(); }
-  /* 轻松模式：优先出 6 个词以内的短句 */
-  const wc=s=>s[1].replace(/,/g,"").split(/\s+/).filter(Boolean).length;
-  const short=pool.filter(s=>wc(s)<=6);
-  const use=short.length?short:pool;
-  return use[(Math.random()*use.length)|0];
+  return pool[(Math.random()*pool.length)|0];
 }
 
 function nextCraneRound(){
@@ -5406,6 +5467,14 @@ function nextCraneRound(){
     });
   });
 
+  /* 提示：把第一个词先替玩家放好，剩下 2~3 个词 */
+  setTimeout(()=>{
+    if(App.mode!=="sound"||Crane.mode==="duel"||Crane.en!==s[1]) return;
+    if(Crane.prog[0]>0) return;
+    const first=Crane.chips.find(c=>c.owner===0&&!c.used&&c.word.toLowerCase()===Crane.tokens[0].toLowerCase());
+    if(first) cranePick(first);
+  },900);
+
   showTbar(true);
   if(Crane.mode==="duel"){
     setPrompt(Crane.cn,"两侧同一句 · 先拼完的拿高分","",null,null);
@@ -5425,7 +5494,7 @@ function craneChipPos(pi,idx,n){
   const inRow=rows===1?idx:idx%perRow;
   const cnt=rows===1?n:Math.min(perRow,n-row*perRow);
   const gapW=solo?1.86:1.38;
-  const cx=solo?1.52:(pi===0?-2.95:2.95);
+  const cx=solo?(n<=4?2.45:1.52):(pi===0?-2.95:2.95);
   const y=rows===1?(solo?1.75:1.35):(row===1?(solo?2.28:1.62):(solo?1.12:.6));
   const z=rows===1?5.6:(row===1?5.15:5.95);
   const x=cx+(inRow-(cnt-1)/2)*gapW;
@@ -5455,9 +5524,8 @@ function cranePick(chip){
     const x0=chip.g.position.x;
     anim(.36,p=>{ chip.g.position.x=x0+Math.sin(p*Math.PI*7)*.13; },0,easeInOut,
       ()=>{ chip.g.position.x=x0; shakeScreen(); });
-    Crane.timer=Math.max(.4,Crane.timer-3);
+    /* 轻松模式：点错不扣时间、不塌塔，只提示重来 */
     Crane.miss=(Crane.miss||0)+1;
-    if(Crane.miss>=3){ Crane.miss=0; craneCollapse(chip.owner); }
   }
 }
 

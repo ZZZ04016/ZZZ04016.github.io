@@ -200,7 +200,7 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 /* 底部动作键 */
 .acts{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;
   gap:2vmin;padding:1.6vmin 2vmin calc(2.8vmin + env(safe-area-inset-bottom));
-  pointer-events:none}
+  pointer-events:none;z-index:6}
 .act{pointer-events:auto;min-width:15vmin;height:13vmin;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:.5vmin;
   border:2px solid var(--y);background:linear-gradient(180deg,rgba(252,238,10,.12),rgba(6,10,16,.9));
@@ -672,6 +672,32 @@ canvas{touch-action:none;display:block}
 #glfail p{margin:1.6vmin 0 0;font-size:clamp(13px,1.5vmin,18px);line-height:1.8;
   color:rgba(178,208,230,.9)}
 #glfail u{text-decoration:none;color:#ffe95c}
+
+/* ==== 新玩法：选项卡片 ==== */
+.qcards{display:flex;gap:1.6vmin;flex-wrap:wrap;justify-content:center;align-items:stretch;width:100%}
+.qcards.l2{max-width:78vmin;margin:0 auto 1.6vmin}
+.qcards.l3{flex-direction:column;max-width:112vmin;margin:0 auto 5vmin;gap:.75vmin}
+.qcard{flex:1 1 17vmin;min-height:11vmin;padding:1.3vmin 1.8vmin;border-radius:1.1vmin;
+  background:linear-gradient(160deg,rgba(12,26,38,.94),rgba(5,12,20,.96));
+  border:.16vmin solid rgba(0,232,255,.42);color:#e2f7ff;font-family:inherit;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4vmin;
+  cursor:pointer;transition:transform .12s,border-color .2s,box-shadow .2s;
+  box-shadow:inset 0 0 2.4vmin rgba(0,232,255,.12)}
+.qcard b{font-size:3.2vmin;letter-spacing:.05em;font-weight:900;line-height:1.15;text-align:center}
+.qcard em{font-style:normal;font-size:1.45vmin;color:rgba(150,200,225,.62);letter-spacing:.22em;text-transform:uppercase}
+.qcard.wide{flex:0 0 auto;align-items:flex-start;text-align:left;min-height:6.6vmin;padding:.85vmin 2.2vmin}
+.qcard.wide b{font-size:2.9vmin;letter-spacing:.01em;font-weight:800}
+.qcard.ok{border-color:rgba(157,255,106,.9);box-shadow:inset 0 0 3vmin rgba(150,255,110,.28)}
+.qcard.bad{border-color:rgba(255,46,136,.95);animation:qcshake .38s}
+@keyframes qcshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.1vmin)}75%{transform:translateX(1.1vmin)}}
+@media (max-aspect-ratio:1/1){
+  .qcard b{font-size:4.0vmin;line-height:1.2}
+  .qcard.wide b{font-size:4.2vmin}
+  .qcard em{font-size:2.2vmin}
+  .qcards.l2{max-width:100%;margin-bottom:12vmin}
+  .qcards.l3{max-width:100%;margin-bottom:14vmin}
+  .qcard{min-height:16vmin}
+}
 </style>
 </head>
 <body>
@@ -721,25 +747,25 @@ canvas{touch-action:none;display:block}
       </button>
       <button class="card c2" data-no="02" data-mode="prep">
         <div class="cnum">02 / 语法</div>
-        <div class="ctitle">介词闯关门</div>
-        <div class="csub">PREPOSITION GATE</div>
+        <div class="ctitle">介词摆一摆</div>
+        <div class="csub">PREPOSITION PLACE</div>
         <div class="cline"></div>
         <ul class="cpts">
-          <li>两扇门二选一，跑到门前会停下来</li>
-          <li>选错不扣心，可以再看一遍再选</li>
-          <li>选对门碎成光点，换下一题</li>
+          <li>看中文，用介词把球摆到盒子的正确位置</li>
+          <li>三个介词任选一个，摆对了球就飞过去</li>
+          <li>摆错不扣心，看一眼再换</li>
         </ul>
         <div class="cgo">进入<b>→</b></div>
       </button>
       <button class="card c3" data-no="03" data-mode="sound">
         <div class="cnum">03 / 语序</div>
-        <div class="ctitle">拼句筑塔</div>
-        <div class="csub">WORD CRANE</div>
+        <div class="ctitle">选句筑塔</div>
+        <div class="csub">SENTENCE STACK</div>
         <div class="cline"></div>
         <ul class="cpts">
-          <li>只出 3~4 个词的短句，一眼能读完</li>
-          <li>第一个词已经替你放好，接着点就行</li>
-          <li>点错不扣血，顺序错了重来一次</li>
+          <li>一句中文，三句英文，只有一句语序是对的</li>
+          <li>点中正确那句，纸塔就叠高一层</li>
+          <li>点错不扣血，横向对比着看</li>
         </ul>
         <div class="cgo">进入<b>→</b></div>
       </button>
@@ -1791,8 +1817,8 @@ function loop(now){
   updateDuel(dt);
   if(App.phase==="play"){
     if(App.mode==="fold") updateFold(dt);
-    if(App.mode==="prep") updatePrep(dt);
-    if(App.mode==="sound") updateCrane(dt);
+    if(App.mode==="prep") updateL2(dt);
+    if(App.mode==="sound") updateL3(dt);
   }
   if(G_hub.visible){
     G_hub.rotation.y=Math.sin(now*.00013)*.05;
@@ -1806,7 +1832,7 @@ function loop(now){
 }
 
 /* ================= 启动 / 结束 ================= */
-const TITLE={fold:"折词成城",prep:"介词闯关门",sound:"拼句筑塔"};
+const TITLE={fold:"折词成城",prep:"介词摆一摆",sound:"选句筑塔"};
 const TIPS={fold:"每拼对一个词就折起一栋楼。城市的高度，就是你的词汇量。",
             prep:"读懂整句才选得对介词 —— 介词决定空间关系，也决定语感。",
             sound:"词序是英语的骨架 —— 先想出句子结构，再动手把塔叠起来。"};
@@ -1852,8 +1878,8 @@ function beginTurn(){
 
 function stageInfo(mode){
   return ({fold:["01","折词成城","WORD FOLD"],
-    prep:["02","介词闯关门","PREPOSITION GATE"],
-    sound:["03","拼句筑塔","WORD CRANE"]})[mode]||["00","训练场","TRAIN"];
+    prep:["02","介词摆一摆","PREPOSITION PLACE"],
+    sound:["03","选句筑塔","SENTENCE STACK"]})[mode]||["00","训练场","TRAIN"];
 }
 function nextModeOf(mode){ return mode==="fold"?"prep":(mode==="prep"?"sound":null); }
 function lvIntro(mode){
@@ -2040,10 +2066,10 @@ function rebuildScene(mode){
   /* clearGroup 会把工作台组一起摘掉，这里重新挂回去 */
   G_rig.parent=null; G_rig.position.z=0; G_fold.add(G_rig);
   if(mode==="fold"){ G_fold.visible=true; setCam([0,5.0,15.0],[0,2.6,-1.5],52,9.4,7.7); initFold(); }
-  if(mode==="prep"){ G_prep.visible=true; setCam([0,5.4,13.6],[0,1.55,-8],57,10.6,-1.0); initPrep(); }
+  if(mode==="prep"){ G_prep.visible=true; setCam([0,3.2,9.8],[0,1.2,-.2],50,8.6,1.4); initL2(); }
   if(mode==="sound"){ G_sound.visible=true;
-    setCam(App.two?[0,6.4,13.6]:[0,4.5,12.4],[0,1.2,.2],56,App.two?12.4:11.6,6.2);
-    initCrane(); }
+    setCam([0,3.4,10.0],[0,1.45,-.5],52,9.0,1.2);
+    initL3(); }
 }
 
 function clearGroup(g){
@@ -6457,14 +6483,231 @@ App.running=true; App.last=performance.now();
 App.raf=requestAnimationFrame(loop);
 
 /* 首页装饰浮动 */
-window.__wf={THREE,completeWord,nextWord,G_fold,G_hub,G_prep,gTex,ground,App,Fold,THEMES,addLandmark,fxBurst,fxLevelUp,fxEdge,fillWorld,spawnNeighbor,pixelFacade,applyThemeEnv,buildFoldStage,spawnFiller,evolveWorld,pickPiece,Prep,Snd,Listen,Duel,Crane,initCrane,nextCraneRound,cranePick,camera,G_rig,applyFoldTravel,startGame,backHub,speak,listenRelay,listenAct,listenNext:nextCmd,foldPick:foldDuelPick,
+
+/* ============================================================
+   L2 介词摆一摆（新玩法）
+   看中文句子，选一个介词，把球摆到盒子的正确位置；摆对了球真的飞过去
+   ============================================================ */
+const L2POS={
+  "in":{x:0,y:.95,z:0},
+  "on":{x:0,y:1.82,z:0},
+  "under":{x:0,y:.26,z:0},
+  "behind":{x:0,y:.95,z:-1.75},
+  "in front of":{x:0,y:.95,z:1.75},
+  "next to":{x:1.95,y:.95,z:0}
+};
+const L2BANK=[
+  {cn:"球在盒子里。",en:"The ball is ___ the box.",ans:"in",opts:["in","on","under"]},
+  {cn:"球在盒子上面。",en:"The ball is ___ the box.",ans:"on",opts:["on","in","under"]},
+  {cn:"球在盒子下面。",en:"The ball is ___ the box.",ans:"under",opts:["under","on","in"]},
+  {cn:"球在盒子后面。",en:"The ball is ___ the box.",ans:"behind",opts:["behind","in front of","on"]},
+  {cn:"球在盒子前面。",en:"The ball is ___ the box.",ans:"in front of",opts:["in front of","behind","under"]},
+  {cn:"球在盒子旁边。",en:"The ball is ___ the box.",ans:"next to",opts:["next to","in","on"]},
+  {cn:"猫在盒子下面。",en:"The cat is ___ the box.",ans:"under",opts:["under","on","next to"]},
+  {cn:"书包在盒子上面。",en:"The bag is ___ the box.",ans:"on",opts:["on","behind","under"]}
+];
+const L2={order:[],q:0,ball:null,root:null,busy:false,ans:"",t:0};
+
+function initL2(){
+  Fold.theme=Fold.theme||THEMES[0];
+  buildPrepBackdrop();
+  showTbar(false);
+  el.acts.innerHTML=""; el.acts.classList.remove("split","duel");
+  el.acts.style.justifyContent="";
+  L2.t=0; L2.busy=false;
+
+  const g=new THREE.Group(); L2.root=g; G_prep.add(g);
+  /* 底部光台 */
+  const pad=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,.2,64),
+    new THREE.MeshStandardMaterial({color:0x0b1a26,emissive:new THREE.Color(0x0a2b3c),
+      emissiveIntensity:.85,roughness:.5,metalness:.35}));
+  pad.position.y=-.1; g.add(pad);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(3.15,3.55,64),
+    new THREE.MeshBasicMaterial({color:0x00e8ff,transparent:true,opacity:.32,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2; ring.position.y=.015; g.add(ring);
+
+  /* 悬浮玻璃盒 */
+  const bg=new THREE.BoxGeometry(2.3,1.3,2.3);
+  const box=new THREE.Mesh(bg,new THREE.MeshStandardMaterial({color:0x7fd8ff,transparent:true,
+    opacity:.2,emissive:new THREE.Color(0x0a5a7a),emissiveIntensity:1.0,
+    roughness:.2,metalness:.25,depthWrite:false}));
+  box.position.set(0,.95,0); g.add(box);
+  const be=edgeLine(bg,0x6fe6ff,1.15); be.position.set(0,.95,0); g.add(be);
+  const bot=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.3),
+    new THREE.MeshBasicMaterial({color:0x00e8ff,transparent:true,opacity:.08,side:THREE.DoubleSide}));
+  bot.rotation.x=-Math.PI/2; bot.position.y=.305; g.add(bot);
+
+  /* 球 */
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(.38,32,24),neonMat(0xfcee0a,1.6));
+  ball.position.set(0,2.62,0); g.add(ball); L2.ball=ball;
+  const halo=new THREE.Mesh(new THREE.RingGeometry(.44,.6,36),
+    new THREE.MeshBasicMaterial({color:0xfcee0a,transparent:true,opacity:.45,side:THREE.DoubleSide}));
+  halo.rotation.x=-Math.PI/2; halo.position.y=-.42; ball.add(halo);
+
+  L2.order=[...L2BANK].sort(()=>Math.random()-.5); L2.q=0;
+  nextL2();
+}
+
+function nextL2(){
+  if(L2.q>=L2.order.length){ L2.order=[...L2BANK].sort(()=>Math.random()-.5); L2.q=0; }
+  const it=L2.order[L2.q];
+  L2.ans=it.ans; L2.busy=false;
+  const b=L2.ball;
+  if(b){ b.position.set(0,2.95,0); tweenTo(b.position,{x:0,y:2.62,z:0},.5,0,easeOutCubic); }
+  setPrompt(it.cn,"把球摆到句子说的位置 · 选一个介词",it.en.replace("___","______"),null,null);
+  el.time.textContent=L2.q+"/"+L2BANK.length;
+  const wrap=document.createElement("div"); wrap.className="qcards l2";
+  it.opts.forEach(w=>{
+    const c=document.createElement("button"); c.className="qcard";
+    c.innerHTML="<b>"+w.toUpperCase()+"</b><em>"+w+"</em>";
+    c.addEventListener("pointerdown",e=>{e.preventDefault();pickL2(w,c);});
+    wrap.appendChild(c);
+  });
+  el.acts.innerHTML=""; el.acts.appendChild(wrap);
+}
+
+function pickL2(w,node){
+  if(L2.busy) return;
+  if(w!==L2.ans){
+    beep(170,.16,"sawtooth",.05);
+    toast("不是这个位置 · 再看看中文",true);
+    if(node){ node.classList.add("bad"); setTimeout(()=>node.classList.remove("bad"),430); }
+    return;
+  }
+  L2.busy=true;
+  beep(1046,.14,"triangle",.06);
+  addScore(80);
+  toast("✓ "+L2.ans.toUpperCase());
+  if(node) node.classList.add("ok");
+  const p=L2POS[L2.ans]||{x:0,y:.95,z:0};
+  tweenTo(L2.ball.position,{x:p.x,y:p.y,z:p.z},.62,0,easeOutCubic,()=>{ fxBurst(); });
+  L2.q++;
+  setTimeout(()=>{ if(App.mode!=="prep") return; nextL2(); },1050);
+}
+
+function updateL2(dt){
+  L2.t=(L2.t||0)+dt;
+  const b=L2.ball; if(!b) return;
+  b.rotation.y+=dt*.7;
+  if(!L2.busy) b.position.y=2.62+Math.sin(L2.t*1.8)*.05;
+}
+
+/* ============================================================
+   L3 选句筑塔（新玩法）
+   一句中文，三句英文，只有一句语序是对的；点对了纸塔叠一层
+   ============================================================ */
+const L3BANK=[
+  {cn:"我踢足球。",ans:"I play football",bad:["play I football","I football play"]},
+  {cn:"她是我姐姐。",ans:"She is my sister",bad:["is She sister my","She my is sister"]},
+  {cn:"他喜欢苹果。",ans:"He likes apples",bad:["likes He apples","He apples likes"]},
+  {cn:"这是我的书包。",ans:"This is my bag",bad:["is This bag my","This my is bag"]},
+  {cn:"他们在家。",ans:"They are at home",bad:["are They home at","They home are at"]},
+  {cn:"猫很可爱。",ans:"The cat is cute",bad:["cat The cute is","The is cat cute"]},
+  {cn:"我会游泳。",ans:"I can swim",bad:["can I swim","I swim can"]},
+  {cn:"我们读书。",ans:"We read books",bad:["read We books","We books read"]}
+];
+const L3={order:[],q:0,busy:false,tower:null,layer:0,t:0,craneY:0,ans:""};
+
+function initL3(){
+  buildCraneWorld();
+  Crane.mode="solo";
+  const t={x:-2.35,w:2.85};
+  t.g=new THREE.Group(); t.g.position.x=t.x; G_sound.add(t.g);
+  buildTowerBase(t);
+  L3.tower=t; L3.layer=0; L3.t=0; L3.busy=false;
+  L3.craneY=t.crane?t.crane.position.y:1.3;
+  showTbar(false);
+  el.acts.innerHTML=""; el.acts.classList.remove("split","duel");
+  el.acts.style.justifyContent="";
+  L3.order=[...L3BANK].sort(()=>Math.random()-.5); L3.q=0;
+  nextL3();
+}
+
+function nextL3(){
+  if(L3.q>=L3.order.length){ L3.order=[...L3BANK].sort(()=>Math.random()-.5); L3.q=0; }
+  const it=L3.order[L3.q];
+  L3.ans=it.ans; L3.busy=false;
+  const opts=[it.ans,...it.bad].sort(()=>Math.random()-.5);
+  setPrompt(it.cn,"点出语序正确的那句英文","",null,null);
+  el.time.textContent=L3.q+"/"+L3BANK.length;
+  const wrap=document.createElement("div"); wrap.className="qcards l3";
+  opts.forEach(sent=>{
+    const c=document.createElement("button"); c.className="qcard wide";
+    c.innerHTML="<b>"+sent+"</b>";
+    c.addEventListener("pointerdown",e=>{e.preventDefault();pickL3(sent,c);});
+    wrap.appendChild(c);
+  });
+  el.acts.innerHTML=""; el.acts.appendChild(wrap);
+}
+
+function pickL3(sent,node){
+  if(L3.busy) return;
+  if(sent!==L3.ans){
+    beep(170,.16,"sawtooth",.05);
+    toast("语序不对 · 再对比一下",true);
+    if(node){ node.classList.add("bad"); setTimeout(()=>node.classList.remove("bad"),430); }
+    return;
+  }
+  L3.busy=true;
+  beep(1046,.14,"triangle",.06);
+  addScore(90);
+  toast("✓ 语序正确");
+  if(node) node.classList.add("ok");
+  l3Stack();
+  L3.q++;
+  setTimeout(()=>{ if(App.mode!=="sound") return; nextL3(); },1100);
+}
+
+function l3Stack(){
+  const t=L3.tower; if(!t) return;
+  const h=.26, w=t.w*.64, d=w*.6;
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+    new THREE.MeshStandardMaterial({color:0xf3e7d0,emissive:new THREE.Color(0x6d6047),
+      emissiveIntensity:.34,roughness:.92,metalness:.02}));
+  const grp=new THREE.Group(); grp.add(slab);
+  const ee=edgeLine(new THREE.BoxGeometry(w,h,d),0xfff3d8,.32); grp.add(ee);
+  grp.position.set(0,t.y+h/2+1.5,0);
+  grp.rotation.y=(Math.random()-.5)*.5;
+  t.stack.add(grp);
+  t.y+=h; L3.layer++;
+  tweenTo(grp.position,{y:t.y-h/2},.42,0,easeOutBack);
+  tweenTo(grp.rotation,{y:(Math.random()-.5)*.14},.4,0,easeOutCubic);
+  fxBurst();
+  if(t.crane){ t.crane.visible=true; tweenTo(t.crane.position,{y:.34+t.y+.42},.5,.05,easeOutCubic); }
+  if(L3.layer>=8) setTimeout(l3Finish,650);
+}
+
+function l3Finish(){
+  const t=L3.tower; if(!t) return;
+  toast("纸塔封顶 · 纸鹤起飞");
+  beep(1318,.2,"triangle",.06);
+  if(t.crane){
+    tweenTo(t.crane.position,{y:t.crane.position.y+2.6,z:-7},1.25,0,easeOutCubic);
+    tweenTo(t.crane.rotation,{z:.62},1.25,0,easeOutCubic);
+  }
+  setTimeout(()=>{
+    if(App.mode!=="sound") return;
+    for(let i=t.stack.children.length-1;i>=0;i--) t.stack.remove(t.stack.children[i]);
+    t.y=0; L3.layer=0;
+    if(t.crane){ t.crane.position.set(0,L3.craneY,0); t.crane.rotation.z=0; }
+  },1500);
+}
+
+function updateL3(dt){
+  L3.t=(L3.t||0)+dt;
+  const t=L3.tower; if(!t||!t.crane) return;
+  t.crane.position.x=Math.sin(L3.t*.8)*.18;
+  t.crane.rotation.z=Math.sin(L3.t*.8)*-.07;
+}
+
+window.__wf={THREE,completeWord,nextWord,G_fold,G_hub,G_prep,gTex,ground,App,Fold,THEMES,addLandmark,fxBurst,fxLevelUp,fxEdge,fillWorld,spawnNeighbor,pixelFacade,applyThemeEnv,buildFoldStage,spawnFiller,evolveWorld,pickPiece,Prep,Snd,Listen,Duel,Crane,initCrane,nextCraneRound,cranePick,camera,G_rig,applyFoldTravel,startGame,backHub,speak,listenRelay,listenAct,listenNext:nextCmd,foldPick:foldDuelPick,L2,L3,initL2,initL3,nextL2,nextL3,pickL2,pickL3,
   cam:camera, tap:tile=>tapTile(tile), tapSound:t=>tapSoundTile(t), moveLane, endTurn, beginTurn,
   fast:(n)=>{for(let i=0;i<(n||60);i++) updateAnims(.033);},
   fxFloat, fxShards, fxHurt, fxCombo, addScore, hurt,
   step:(dt,n)=>{for(let i=0;i<(n||1);i++){updateAnims(dt);
     if(App.mode==="fold") updateFold(dt);
-    if(App.mode==="prep") updatePrep(dt);
-    if(App.mode==="sound") updateCrane(dt);}}};
+    if(App.mode==="prep") updateL2(dt);
+    if(App.mode==="sound") updateL3(dt);}}};
 </script>
 </body>
 </html>

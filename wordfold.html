@@ -504,7 +504,7 @@ body.sound #toast{top:30%}
 
 .rot{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:#05070b;
   text-align:center;font-size:2.4vmin;letter-spacing:.2em;color:var(--c)}
-@media (orientation:portrait) and (max-width:820px){.rot{display:grid}}
+/* 竖屏不再拦截，改由文末的多端适配处理 */
 
 /* ===== 界面特效 ===== */
 #vg{position:fixed;inset:0;pointer-events:none;z-index:60;
@@ -539,6 +539,139 @@ body.sound #toast{top:30%}
 #lvup.on{animation:lvIn 1.9s cubic-bezier(.2,.9,.3,1) forwards}
 @keyframes lvIn{0%{transform:scaleX(0);opacity:0}12%{transform:scaleX(1);opacity:1}80%{transform:scaleX(1);opacity:1}
   100%{transform:scaleX(1) translateY(-3vmin);opacity:0}}
+
+/* ================= 多端适配：希沃白板 / 手机 / 电脑 ================= */
+html,body{overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{touch-action:none;display:block}
+
+/* ---------- 竖屏：手机竖握 / 竖屏白板 ---------- */
+@media (orientation:portrait){
+  #game::after{height:26vmin}
+  /* 大厅 */
+  .hub-frame{inset:2.2vmin}
+  .hub-wrap{justify-content:flex-start;overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;width:100%;max-width:100%;box-sizing:border-box;
+    gap:1.8vmin;padding:calc(2.4vmin + env(safe-area-inset-top)) 3vmin
+            calc(2.2vmin + env(safe-area-inset-bottom))}
+  .kicker{font-size:2.05vmin;letter-spacing:.1em;white-space:nowrap}
+  .logo{font-size:9.2vmin}
+  .tagline{font-size:2.5vmin;letter-spacing:.14em;text-align:center}
+  .ctrl{flex-direction:column;align-items:stretch;gap:1.4vmin;padding:1.8vmin 2.2vmin;width:100%}
+  .ctrl .vsep{display:none}
+  .ctrl,.cards,.brand,.hub-foot{max-width:100%;box-sizing:border-box;min-width:0}
+  .grp{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1.8vmin;width:100%}
+  .grp em{font-size:2.3vmin}
+  .grade-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1vmin;flex:none;width:100%}
+  .mode-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1vmin;width:100%}
+  .gp,.mp{width:100%;min-width:0;box-sizing:border-box;text-align:center;justify-content:center;
+    white-space:nowrap;font-size:2.4vmin;padding:1.6vmin .4vmin;letter-spacing:0}
+  .cards{flex-direction:column;gap:1.4vmin;max-width:none}
+  .card{max-width:none;min-width:0;width:100%;box-sizing:border-box;padding:2.4vmin 2.8vmin 2.2vmin}
+  .card .cnum{font-size:2.3vmin;padding:.5vmin 1.2vmin}
+  .card .ctitle{font-size:4.6vmin;margin-top:1vmin}
+  .card .csub{font-size:2.3vmin;letter-spacing:.2em}
+  .card .cline{margin:1.1vmin 0 1.1vmin}
+  .card .cpts{gap:1vmin}
+  .card .cpts li{font-size:2.9vmin;line-height:1.45;padding-left:3vmin}
+  .card .cpts li::before{width:1.05vmin;height:1.05vmin;top:.62em}
+  .card .cgo{margin-top:auto;font-size:3.4vmin;padding-top:1.2vmin;letter-spacing:.12em}
+  .card .cgo b{width:6vmin;height:6vmin;font-size:3vmin}
+  .card::after{font-size:2.4vmin;right:3.2vmin;top:2.8vmin}
+  .hub-foot{font-size:2.5vmin;letter-spacing:.08em;text-align:center}
+
+  /* 局内 HUD */
+  .hud-top{height:14vmin;gap:1.6vmin;padding:1.8vmin 2.4vmin}
+  .icon-btn{width:11.5vmin;height:10.5vmin}
+  .icon-btn svg{width:5.2vmin;height:5.2vmin}
+  .pill{height:7.4vmin;padding:0 2.2vmin;font-size:2.8vmin}
+  .pill.grow,.grow{flex:1}
+  .hearts{font-size:3.8vmin}
+  #modePill{display:none}
+  .tbar{top:13.4vmin;left:12%;right:12%}
+  .prompt{top:15.6vmin;min-width:0;width:92vw;max-width:92vw;padding:2vmin 3vmin 2.4vmin;
+    background:rgba(5,9,15,.78)}
+  .prompt .cn{font-size:7.4vmin;line-height:1.16}
+  .prompt .sub{font-size:2.5vmin;letter-spacing:.14em}
+  .prompt .en{font-size:4.2vmin;letter-spacing:.12em;word-break:break-word}
+  .spell{margin-top:1.4vmin;gap:1vmin;font-size:4.2vmin}
+  .spell b{width:4.8vmin}
+
+  /* 操作区 */
+  .acts{gap:2.6vmin;padding:2vmin 2.6vmin calc(2.8vmin + env(safe-area-inset-bottom))}
+  .act{min-width:30vmin;height:20vmin;font-size:3.8vmin}
+  .act em{font-size:2.2vmin}
+  .acts.split{gap:2.4vmin;padding:1.6vmin 2.4vmin calc(2.6vmin + env(safe-area-inset-bottom))}
+  .pkey{width:21vmin;height:13vmin;font-size:3vmin}
+  .ptag{font-size:2.2vmin}
+
+  /* 结算页 */
+  .ocard{width:94vw;padding:4.4vmin 4.2vmin 4vmin}
+  #oKicker{font-size:2.5vmin}
+  #oBadge{font-size:2.3vmin;padding:1vmin 2.2vmin}
+  #oTitle{font-size:8vmin;margin-top:2.4vmin}
+  #oSub{font-size:2.2vmin;letter-spacing:.2em}
+  .oMeta{gap:1.4vmin;margin-top:2.2vmin}
+  .oMeta s{font-size:2.1vmin;padding:1vmin 2vmin}
+  .oMain{flex-direction:column;align-items:flex-start;gap:2.6vmin;min-height:0;margin-top:3vmin}
+  .oBig{font-size:16vmin}
+  .oUnit{font-size:2.2vmin;letter-spacing:.34em}
+  .oGrade{width:28vmin;height:28vmin;align-self:center}
+  .oGrade b{font-size:12vmin}
+  .oGrade span{font-size:1.9vmin;bottom:2vmin}
+  .oBody{grid-template-columns:1fr;gap:2.8vmin}
+  .oSteps{margin-top:2.2vmin;gap:1.6vmin}
+  .ostep s{font-size:1.9vmin}
+  .oStats,.oBody.solo2 .oStats,.oRight .oStats{grid-template-columns:repeat(2,1fr);gap:1.6vmin;margin-top:2.2vmin}
+  .ostat{padding:2vmin 2.2vmin}
+  .ostat em{font-size:2vmin}
+  .ostat b{font-size:5.6vmin}
+  .ostat u{font-size:2.4vmin}
+  .oTip{font-size:2.6vmin;line-height:1.7}
+  .oWordsWrap{flex-direction:column;gap:1.8vmin;margin-top:2.6vmin;padding-top:2.4vmin}
+  .oWHead b{font-size:2.9vmin}
+  .oWHead i{font-size:2vmin}
+  .oWords{gap:1.2vmin;max-height:26vmin}
+  .owchip b{font-size:2.9vmin}
+  .owchip s{font-size:2.2vmin}
+  .orow{margin-top:3vmin;gap:1.6vmin;flex-wrap:wrap;justify-content:stretch}
+  .pbtn{flex:1;min-width:0;height:11vmin;font-size:3.2vmin}
+}
+
+/* ---------- 横屏手机 / 小屏：避免 HUD 与提示挤在一起 ---------- */
+@media (orientation:landscape) and (max-height:560px){
+  #game::after{height:15vmin}
+  .hud-top{height:11vmin;padding:1.2vmin 1.8vmin}
+  .icon-btn{width:8.4vmin;height:7.6vmin}
+  .pill{height:5.6vmin;font-size:1.9vmin}
+  .hearts{font-size:2.4vmin}
+  .prompt{top:11.4vmin;padding:1vmin 2vmin 1.2vmin}
+  .prompt .cn{font-size:min(4.6vmin,4.4vw)}
+  .act{min-width:18vmin;height:15vmin;font-size:2.6vmin}
+  .ocard{width:96vw;padding:3vmin 3.4vmin 2.8vmin}
+  #oTitle{font-size:5vmin}
+  .oBig{font-size:13vmin}
+  .oBody{grid-template-columns:1fr;gap:2.2vmin}
+  .oRight .oStats{grid-template-columns:repeat(4,1fr)}
+  .oWords{max-height:10vmin}
+}
+
+/* 触屏设备：hover 抬升在触摸时容易残留 */
+@media (hover:none){
+  .card:hover{transform:none}
+  .card:active{transform:translateY(-.6vmin)}
+}
+#game::after{content:"";position:absolute;left:0;right:0;bottom:0;height:13vmin;z-index:3;
+  pointer-events:none;background:linear-gradient(180deg,rgba(4,7,11,0),rgba(4,7,11,.86))}
+#glfail{position:fixed;inset:0;z-index:99;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 40%,#0b1622,#04070b);padding:6vmin}
+#glfail .glbox{max-width:min(72ch,88vw);padding:4vmin 4.4vmin;border:1px solid rgba(0,232,255,.3);
+  background:rgba(8,14,22,.92);box-shadow:0 0 12vmin -4vmin rgba(0,232,255,.6);text-align:left}
+#glfail b{display:block;font-size:clamp(17px,2.4vmin,28px);color:#eaf7ff;letter-spacing:.06em}
+#glfail p{margin:1.6vmin 0 0;font-size:clamp(13px,1.5vmin,18px);line-height:1.8;
+  color:rgba(178,208,230,.9)}
+#glfail u{text-decoration:none;color:#ffe95c}
 </style>
 </head>
 <body>
@@ -680,6 +813,19 @@ body.sound #toast{top:30%}
 <div id="toast"></div>
 <div class="rot">请横屏放置设备 ⟳</div>
 
+<script>
+window.addEventListener("load",function(){
+  setTimeout(function(){
+    if(window.__wfReady) return;
+    var d=document.createElement("div"); d.id="glfail";
+    d.innerHTML='<div class="glbox"><b>浏览器版本太低</b>'+
+      '<p>本页需要支持 ES Module / importmap 的浏览器（Chrome 89+、Edge 89+）。'+
+      'Windows 7 老版本希沃白板自带的浏览器可能不满足，请改用 Chrome、Edge，'+
+      '或把本页放到平板 / 电脑浏览器里打开。</p></div>';
+    document.body.appendChild(d);
+  },5000);
+});
+</script>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -687,6 +833,15 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
+
+/* 移动端：禁用双指缩放、长按菜单、双击缩放，避免误触破坏画面 */
+try{
+  document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
+  document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
+  document.addEventListener("contextmenu",e=>e.preventDefault());
+  document.addEventListener("touchmove",e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
+}catch(e){}
+function safeSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 
@@ -1006,14 +1161,25 @@ const GRADES={
 const App={
   grade:"g7",mode:null,score:0,hp:3,maxHp:3,
   play:"solo",two:false,turn:1,clock:140,matchLen:140,phase:"play",p1:0,p2:0,quality:1,
-  best:+(localStorage.getItem("wf_best")||0),
+  best:(()=>{try{return +(localStorage.getItem("wf_best")||0)}catch(e){return 0}})(),
   running:false,raf:0,last:0
 };
 const COL={y:0xfcee0a,c:0x00e8ff,m:0xff2e88,p:0xa24bff,r:0xff003c};
 
 /* ================= 渲染基础 ================= */
 const canvas=$("#cv");
-const renderer=new THREE.WebGLRenderer({canvas,antialias:false});
+let renderer=null;
+try{ renderer=new THREE.WebGLRenderer({canvas,antialias:false}); }
+catch(err){
+  const gf=document.createElement("div"); gf.id="glfail";
+  gf.innerHTML='<div class="glbox"><b>这台设备没有开启 WebGL</b>'+
+    '<p>3D 画面依赖 WebGL。请用 <u>Chrome / Edge</u> 打开；'+
+    '希沃白板里可在设置中改用「系统浏览器」再打开本页。</p></div>';
+  document.body.appendChild(gf);
+  window.__wfReady=1;
+  throw err;
+}
+window.__wfReady=1;
 renderer.setPixelRatio(1);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.02;
@@ -1560,7 +1726,9 @@ function applyCam(){
   if(!c.needW) return;
   const z0=(c.needZ==null)?c.look[2]:c.needZ;
   const asp=Math.max(.5,camera.aspect);
-  const distNeed=c.needW/(2*Math.tan(c.fov*Math.PI/360)*asp);
+  /* 字母排比槽板更靠近相机，窄屏（竖屏/小屏）按更宽的画幅后退 */
+  const aspF=(asp<.85)?1.22:((asp<1.4)?1.12:1);
+  const distNeed=(c.needW*aspF)/(2*Math.tan(c.fov*Math.PI/360)*asp);
   const distNow=Math.abs(c.pos[2]-z0);
   let dz=Math.max(0,distNeed-distNow);
   camera.position.z=c.pos[2]+dz;
@@ -1572,7 +1740,7 @@ function applyCam(){
   const probe=new THREE.Vector3(0,0,z0);
   for(let i=0;i<40;i++){
     const p=probe.clone().project(camera);
-    if(p.y>-0.84) break;
+    if(p.y>(camera.aspect<1.6?-0.66:-0.84)) break;
     camera.position.z+=.6;
     camera.position.y+=.25;
     camera.lookAt(c.look[0],c.look[1],c.look[2]);
@@ -1762,7 +1930,7 @@ function showResult(){
   const isNew=top>0&&top>(App.best||0);
   if(top>App.best){
     App.best=top;
-    try{ localStorage.setItem("wf_best",String(top)); }catch(e){}
+    try{ safeSet("wf_best",String(top)); }catch(e){}
     refreshBest();
   }
   const si=stageInfo(App.mode);

@@ -701,7 +701,7 @@ canvas{touch-action:none;display:block}
       <div class="grp">
         <em>MODE</em>
         <div class="mode-row" id="modeRow">
-          <button class="mp on" data-play="solo">单人 · 140 秒</button>
+          <button class="mp on" data-play="solo">单人 · 90 秒</button>
           <button class="mp" data-play="two">双人 · 同屏对战</button>
         </div>
       </div>
@@ -1152,15 +1152,15 @@ const PREPS=[
 ];
 
 const GRADES={
-  g7:{label:"七",limit:22,extra:2},
-  g8:{label:"八",limit:18,extra:2},
-  g9:{label:"九",limit:15,extra:3}
+  g7:{label:"七",limit:34,extra:1},
+  g8:{label:"八",limit:30,extra:1},
+  g9:{label:"九",limit:26,extra:2}
 };
 
 /* ================= 全局状态 ================= */
 const App={
-  grade:"g7",mode:null,score:0,hp:3,maxHp:3,
-  play:"solo",two:false,turn:1,clock:140,matchLen:140,phase:"play",p1:0,p2:0,quality:1,
+  grade:"g7",mode:null,score:0,hp:4,maxHp:4,
+  play:"solo",two:false,turn:1,clock:90,matchLen:90,phase:"play",p1:0,p2:0,quality:1,
   best:(()=>{try{return +(localStorage.getItem("wf_best")||0)}catch(e){return 0}})(),
   running:false,raf:0,last:0
 };
@@ -1830,7 +1830,7 @@ function startGame(mode){
 }
 
 function beginTurn(){
-  App.score=0; App.hp=3; App.maxHp=3;
+  App.score=0; App.hp=4; App.maxHp=4;
   App.clock=App.matchLen; App.phase="play"; App.subPause=0; App.hits=0; App.miss=0;
   if(App.two) duelReset();
   document.body.classList.remove("p2");
@@ -1846,7 +1846,7 @@ function beginTurn(){
   setTimeout(()=>{
     if(App.phase!=="play") return;
     toast(App.coop?(App.mode==="sound"?"一人听令 · 一人跑 · 3 条一换":"配合赛 · 两人就位")
-      :(App.two?"两人同时开始 · 抢答 140 秒":"GO！ · 140 秒"));
+      :(App.two?"两人同时开始 · 抢答 90 秒":"GO！ · 90 秒"));
   },1280);
 }
 
@@ -1992,7 +1992,7 @@ function showResult(){
     prep:"PREPOSITION GATE · 本关战报",
     sound:"WORD CRANE · 本关战报"
   }[App.mode]||"本关战报";
-  const used=Math.max(0,Math.round((App.matchLen||140)-(App.clock||0)));
+  const used=Math.max(0,Math.round((App.matchLen||90)-(App.clock||0)));
   const meta2=[["年级",(GRADES[App.grade]||{}).label+"年级"],
     ["世界",(Fold.theme&&Fold.theme.name)||"-"],
     ["用时",used+"s"],
@@ -4427,7 +4427,7 @@ const SENT=[
 const Prep={
   lanes:[-3.36,0,3.36], lane:1, px:0,
   lane2:1, px2:0, runner2:null, sync:0, total:0,
-  set:null, spd:7.4, level:1, q:0, per:5, ok:0,
+  set:null, spd:4.3, level:1, q:0, per:4, ok:0,
   cool:0, pause:0, runner:null, queue:[], pickables:[]
 };
 
@@ -4510,7 +4510,7 @@ function resolveDuel(s){
   const full=s.en.replace("___",s.ans.toUpperCase());
   setPrompt(s.cn,"答案 "+s.ans.toUpperCase()+" · 第 "+(Prep.q+1)+" 题",full,null,null);
   if(App.hp>0 && Prep.q%Prep.per===0){
-    Prep.level++; Prep.spd*=1.05; Prep.pause=2.0; Prep.cool=2.0;
+    Prep.level++; Prep.spd*=1.03; Prep.pause=2.0; Prep.cool=2.0;
     setTimeout(()=>{ if(App.mode!=="prep") return; toast("LEVEL "+Prep.level+" · 门速加快"); },700);
   }else{
     Prep.cool=2.0;
@@ -4617,7 +4617,7 @@ function initPrep(){
   el.acts.innerHTML=""; el.acts.style.justifyContent=""; el.acts.classList.remove("split"); el.acts.classList.remove("duel");
   Prep.set=null; Prep.lane=1; Prep.px=0; Prep.lane2=1; Prep.px2=0;
   Prep.level=1; Prep.q=0; Prep.ok=0; Prep.sync=0; Prep.total=0;
-  Prep.spd=6.0; Prep.cool=0; Prep.pause=0; Prep.queue=[];
+  Prep.spd=4.3; Prep.cool=0; Prep.pause=0; Prep.queue=[];
   Prep.runner=buildRunner(0x00e8ff,4.6); G_prep.add(Prep.runner);
   Prep.runner2=null;
   if(App.coop||App.two){
@@ -4890,7 +4890,7 @@ function resolveSet(){
   /* 过关 */
   if(App.hp>0 && Prep.q%Prep.per===0){
     Prep.level++;
-    Prep.spd*=1.06;
+    Prep.spd*=1.03;
     Prep.pause=1.6;
     Prep.cool=1.6;
     setTimeout(()=>{
@@ -4944,7 +4944,7 @@ function resolveCoop(s){
     (parts[0]||"").trim()+"  ______",null,null,"______  "+(parts[1]||"").trim());
 
   if(App.hp>0 && Prep.q%Prep.per===0){
-    Prep.level++; Prep.spd*=1.05; Prep.pause=2.0; Prep.cool=2.0;
+    Prep.level++; Prep.spd*=1.03; Prep.pause=2.0; Prep.cool=2.0;
     setTimeout(()=>{ if(App.mode!=="prep") return;
       toast("LEVEL "+Prep.level+" · 门速加快"); },700);
   }else{
@@ -5352,9 +5352,13 @@ function craneSpeak(){
 /* ---------- 出题 ---------- */
 function pickCraneSent(){
   const bank=QS3[App.grade]||QS3.g7;
-  const pool=bank.filter(s=>!Crane.used.has(s[1]));
-  if(!pool.length){ Crane.used.clear(); return bank[(Math.random()*bank.length)|0]; }
-  return pool[(Math.random()*pool.length)|0];
+  let pool=bank.filter(s=>!Crane.used.has(s[1]));
+  if(!pool.length){ Crane.used.clear(); pool=bank.slice(); }
+  /* 轻松模式：优先出 6 个词以内的短句 */
+  const wc=s=>s[1].replace(/,/g,"").split(/\s+/).filter(Boolean).length;
+  const short=pool.filter(s=>wc(s)<=6);
+  const use=short.length?short:pool;
+  return use[(Math.random()*use.length)|0];
 }
 
 function nextCraneRound(){
@@ -5362,7 +5366,7 @@ function nextCraneRound(){
   Crane.chips.forEach(c=>{ if(!c.band) disposeGroup(c.g); });
   Crane.chips=Crane.chips.filter(c=>c.band);
   Crane.prog=[0,0]; Crane.winner=0; Crane.miss=0;
-  Snd.pickables=[]; Crane.timer=Crane.limit=(Crane.mode==="duel"?24:26);
+  Snd.pickables=[]; Crane.timer=Crane.limit=(Crane.mode==="duel"?34:40);
 
   Crane.tw.forEach(t=>{
     if(!t||!t.crane) return;
